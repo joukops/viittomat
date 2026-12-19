@@ -326,6 +326,7 @@ public class OverlayService extends Service {
     // ---- word + videos ----
     private void showWord(WordIndex.Entry e, String heard) {
         cur = e; vi = 0;
+        if (e != null) remember(e.word);
         boolean has = e != null && !e.vids.isEmpty();
         open.setEnabled(e != null); open.setAlpha(e != null ? 1f : .4f);
         vbox.setVisibility(has || e == null ? View.VISIBLE : View.GONE);
@@ -358,11 +359,23 @@ public class OverlayService extends Service {
         showMeaning();
     }
 
+    /** Words found here wait for the next "Avaa sana", which hands them to the app's Katsotut sanat (an Android app can't write the browser's storage). */
+    private void remember(String w) {
+        android.content.SharedPreferences sp = getSharedPreferences("pikahaku", MODE_PRIVATE);
+        java.util.ArrayList<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(sp.getString("seen", "").split("\\|")));
+        l.remove(""); l.remove(w); l.add(w);
+        while (l.size() > 100) l.remove(0);
+        sp.edit().putString("seen", TextUtils.join("|", l)).apply();
+    }
+
     private void openWord() {
         if (cur == null) return;
         String u = SITE;
-        try { u = SITE + "?sana=" + URLEncoder.encode(cur.word, "UTF-8") + "&from=pikahaku&pv=" + BuildConfig.VERSION_CODE; } catch (Exception ignored) {}
+        try { u = SITE + "?sana=" + URLEncoder.encode(cur.word, "UTF-8") + "&from=pikahaku&pv=" + BuildConfig.VERSION_CODE;
+            String seen = getSharedPreferences("pikahaku", MODE_PRIVATE).getString("seen", "");
+            if (!seen.isEmpty()) u += "&seen=" + URLEncoder.encode(seen, "UTF-8"); } catch (Exception ignored) {}
         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        getSharedPreferences("pikahaku", MODE_PRIVATE).edit().remove("seen").apply();
         stopSelf();
     }
 
