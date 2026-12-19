@@ -1,5 +1,5 @@
-/* Viittomat service worker, release 261 */
-const SHELL = 'vk-shell-261', MEDIA = 'vk-media', FONTS = 'vk-fonts';
+/* Viittomat service worker, release 262 */
+const SHELL = 'vk-shell-262', MEDIA = 'vk-media', FONTS = 'vk-fonts';
 const SHELL_FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('vk-shell-') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
