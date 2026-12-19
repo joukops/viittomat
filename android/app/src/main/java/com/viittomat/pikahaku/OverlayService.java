@@ -96,7 +96,7 @@ public class OverlayService extends Service {
     }
 
     private void build() {
-        int sw = getResources().getDisplayMetrics().widthPixels, w = Math.min(sw - dp(16), dp(480));
+        int sw = getResources().getDisplayMetrics().widthPixels, w = Math.min(sw - dp(28), dp(480));
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(8), dp(6), dp(8), dp(10));
