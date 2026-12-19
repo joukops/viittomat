@@ -79,7 +79,7 @@ public class OverlayService extends Service {
         nm.createNotificationChannel(new NotificationChannel("pikahaku", "Pikahaku", NotificationManager.IMPORTANCE_MIN));
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, OverlayService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, "pikahaku").setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                .setContentTitle("Pikahaku on auki").setContentText("Napauta, niin ikkuna sulkeutuu").setContentIntent(stop).setOngoing(true).build();
+                .setContentTitle("Pikahaku on auki · Versio " + BuildConfig.VERSION_NAME + " · " + BuildConfig.BUILD_DATE).setContentText("Napauta, niin ikkuna sulkeutuu").setContentIntent(stop).setOngoing(true).build();
         if (Build.VERSION.SDK_INT >= 30) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
         else startForeground(1, n);
     }
