@@ -218,7 +218,9 @@ public class OverlayService extends Service {
         release();
         MediaPlayer p = new MediaPlayer(); mp = p;
         try {
-            p.setDataSource(this, Uri.parse(url));
+            java.io.File f = VideoCache.cached(this, url);
+            if (f != null) p.setDataSource(f.getPath());
+            else { p.setDataSource(this, Uri.parse(url)); VideoCache.prefetch(this, url); }
             p.setSurface(surface);
             p.setLooping(true);
             p.setVolume(0f, 0f);
@@ -337,6 +339,7 @@ public class OverlayService extends Service {
             prev.setVisibility(View.INVISIBLE); next.setVisibility(View.INVISIBLE);
             return;
         }
+        for (WordIndex.Vid v : e.vids) if (v.embed == null) VideoCache.prefetch(this, SITE + v.src);
         play();
     }
 
