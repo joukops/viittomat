@@ -62,7 +62,7 @@ public class OverlayService extends Service {
     private String pending;
     private WebView web;  // Suvi (Vimeo) and SignWiki (YouTube) players, page origin viittomat.com like on the site
     private FrameLayout vbox;
-    private Button mic, open, prev, next;
+    private Button mic, open, prev, next, upd;
     private SpeechRecognizer sr;
     private boolean listening;
     private WordIndex.Entry cur;
@@ -75,6 +75,7 @@ public class OverlayService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        WordIndex.onFresh = this::checkUpdate;
         WordIndex.load(this);  // cached list now, fresh list from viittomat.com in the background
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
     }
@@ -164,6 +165,13 @@ public class OverlayService extends Service {
         status = new TextView(this); status.setTextSize(19); status.setTextColor(SOFT); status.setGravity(Gravity.CENTER); status.setPadding(dp(6), dp(4), dp(6), dp(4));
         root.addView(status);
 
+        // "Päivitä Pikahaku" when viittomat.com has a newer version (pikahaku.json "apk")
+        upd = button("⬇ Päivitä Pikahaku", 0xffe8f0fe, 0xff1a4fbf, 15);
+        upd.setOnClickListener(v -> { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE + "viittomat-pikahaku.apk")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); stopSelf(); });
+        upd.setVisibility(View.GONE);
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-2, dp(40)); ulp.gravity = Gravity.CENTER_HORIZONTAL; ulp.topMargin = dp(6);
+        root.addView(upd, ulp);
+
         // bottom: Avaa sana (small, left) · Kuuntele (centre) · × (right)
         FrameLayout row = new FrameLayout(this);
         open = button("Avaa sana", 0xff6b7079, Color.WHITE, 15);
@@ -186,7 +194,10 @@ public class OverlayService extends Service {
         lp.y = dp(48);
         wm.addView(frame, lp);
         showWord(null, null);
+        checkUpdate();
     }
+
+    private void checkUpdate() { if (upd != null) upd.setVisibility(WordIndex.apk > BuildConfig.VERSION_CODE ? View.VISIBLE : View.GONE); }
 
     /** Box = the video minus the cropped sides. The TextureView fills the box; a matrix widens the picture so its sides fall outside and are clipped. */
     private void fit(int vw, int vh) {
@@ -350,12 +361,13 @@ public class OverlayService extends Service {
     private void openWord() {
         if (cur == null) return;
         String u = SITE;
-        try { u = SITE + "?sana=" + URLEncoder.encode(cur.word, "UTF-8") + "&from=pikahaku"; } catch (Exception ignored) {}
+        try { u = SITE + "?sana=" + URLEncoder.encode(cur.word, "UTF-8") + "&from=pikahaku&pv=" + BuildConfig.VERSION_CODE; } catch (Exception ignored) {}
         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         stopSelf();
     }
 
     @Override public void onDestroy() {
+        WordIndex.onFresh = null;
         if (sr != null) { sr.destroy(); sr = null; }
         if (frame != null) { try { release(); if (web != null) web.destroy(); wm.removeView(frame); } catch (Exception ignored) {} frame = null; root = null; }
         super.onDestroy();

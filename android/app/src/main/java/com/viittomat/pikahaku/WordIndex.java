@@ -27,6 +27,10 @@ final class WordIndex {
     private static volatile Map<String, Entry> words = new HashMap<>();
     private static volatile Map<String, String> alias = new HashMap<>();
     private static final Locale FI = new Locale("fi");
+    /** Newest Pikahaku versionCode on viittomat.com (0 = unknown). */
+    static volatile int apk = 0;
+    /** Run on the main thread after a fresh list arrives. */
+    static volatile Runnable onFresh;
 
     static void load(Context c) {
         File f = new File(c.getFilesDir(), "pikahaku.json");
@@ -43,6 +47,7 @@ final class WordIndex {
                 if (h.getResponseCode() != 200) return;
                 String s = read(h.getInputStream());
                 parse(s);
+                Runnable r = onFresh; if (r != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(r);
                 try (FileOutputStream o = new FileOutputStream(f)) { o.write(s.getBytes(StandardCharsets.UTF_8)); }
             } catch (Exception ignored) {}
         }).start();
@@ -73,7 +78,7 @@ final class WordIndex {
         Map<String, String> al = new HashMap<>();
         JSONObject ao = o.optJSONObject("alias");
         if (ao != null) for (java.util.Iterator<String> it = ao.keys(); it.hasNext(); ) { String k = it.next(); al.put(norm(k), norm(ao.getString(k))); }
-        words = w; alias = al;
+        words = w; alias = al; apk = o.optInt("apk", 0);
     }
 
     static String norm(String s) {
