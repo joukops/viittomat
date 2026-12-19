@@ -350,7 +350,7 @@ public class OverlayService extends Service {
     private void openWord() {
         if (cur == null) return;
         String u = SITE;
-        try { u = SITE + "?sana=" + URLEncoder.encode(cur.word, "UTF-8"); } catch (Exception ignored) {}
+        try { u = SITE + "?sana=" + URLEncoder.encode(cur.word, "UTF-8") + "&from=pikahaku"; } catch (Exception ignored) {}
         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         stopSelf();
     }
