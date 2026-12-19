@@ -30,7 +30,11 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.VideoView;
+import android.graphics.Matrix;
+import android.graphics.SurfaceTexture;
+import android.media.MediaPlayer;
+import android.view.Surface;
+import android.view.TextureView;
 
 import java.net.URLEncoder;
 import java.util.ArrayList;
@@ -48,7 +52,11 @@ public class OverlayService extends Service {
     private LinearLayout root;
     private FrameLayout frame;
     private TextView title, status, count, mean;
-    private VideoView video;
+    // TextureView (not VideoView): a SurfaceView ignores the window's clipping, so cropped videos spilled outside it
+    private TextureView video;
+    private MediaPlayer mp;
+    private Surface surface;
+    private String pending;
     private FrameLayout vbox;
     private Button mic, open, prev, next;
     private SpeechRecognizer sr;
@@ -126,14 +134,20 @@ public class OverlayService extends Service {
         vbox = new FrameLayout(this);
         vbox.setBackground(round(Color.BLACK, 14));
         vbox.setClipToOutline(true);
-        video = new VideoView(this);
+        video = new TextureView(this);
+        video.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w1, int h1) { surface = new Surface(st); if (pending != null) start(pending); }
+            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w1, int h1) { if (mp != null) fit(mp.getVideoWidth(), mp.getVideoHeight()); }
+            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { release(); if (surface != null) surface.release(); surface = null; return true; }
+            @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {}
+        });
         vbox.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         View touch = new View(this);
         GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
                 if (Math.abs(vx) > Math.abs(vy)) { step(vx < 0 ? 1 : -1); return true; } return false; }
-            @Override public boolean onSingleTapUp(MotionEvent e) { if (video.isPlaying()) video.pause(); else video.start(); return true; }
+            @Override public boolean onSingleTapUp(MotionEvent e) { if (mp != null) { try { if (mp.isPlaying()) mp.pause(); else mp.start(); } catch (Exception ignored) {} } return true; }
         });
         touch.setOnTouchListener((v, e) -> gd.onTouchEvent(e));
         vbox.addView(touch, new FrameLayout.LayoutParams(-1, -1));
@@ -141,8 +155,6 @@ public class OverlayService extends Service {
         vlp.topMargin = dp(4);
         root.addView(vbox, vlp);
         boxW = w - dp(16);
-        video.setOnPreparedListener(mp -> { mp.setLooping(true); mp.setVolume(0f, 0f); fit(mp.getVideoWidth(), mp.getVideoHeight()); video.start(); });
-        video.setOnErrorListener((mp, a, b) -> { count.setText("Videota ei voitu näyttää"); return true; });
 
         // ‹ 1 / 3 ›  + meaning and credit
         LinearLayout nav = new LinearLayout(this); nav.setGravity(Gravity.CENTER_VERTICAL);
@@ -178,17 +190,37 @@ public class OverlayService extends Service {
         showWord(null, null);
     }
 
-    /** Box shows the video minus the cropped sides: the VideoView is wider than the box, centred, and the box clips it. */
+    /** Box = the video minus the cropped sides. The TextureView fills the box; a matrix widens the picture so its sides fall outside and are clipped. */
     private void fit(int vw, int vh) {
         if (vw <= 0 || vh <= 0) return;
         float shown = vw * (1 - 2 * crop);
         int bh = Math.round(boxW * vh / shown), max = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-        int innerW = Math.round(boxW / (1 - 2 * crop));
-        if (bh > max) { innerW = Math.round(innerW * (float) max / bh); bh = max; }
-        LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams) vbox.getLayoutParams(); bl.height = bh; vbox.setLayoutParams(bl);
-        FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(innerW, Math.round(innerW * (float) vh / vw), Gravity.CENTER);
-        video.setLayoutParams(fl);
+        if (bh > max) bh = max;
+        LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams) vbox.getLayoutParams();
+        if (bl.height != bh) { bl.height = bh; vbox.setLayoutParams(bl); }
+        float sx = (bh * (float) vw / vh) / boxW;  // picture width at full box height, relative to the box width
+        Matrix m = new Matrix(); m.setScale(sx, 1f, boxW / 2f, bh / 2f);
+        video.setTransform(m);
     }
+
+    private void start(String url) {
+        pending = url;
+        if (surface == null) return;
+        release();
+        MediaPlayer p = new MediaPlayer(); mp = p;
+        try {
+            p.setDataSource(this, Uri.parse(url));
+            p.setSurface(surface);
+            p.setLooping(true);
+            p.setVolume(0f, 0f);
+            p.setOnPreparedListener(x -> { if (x != mp) return; fit(x.getVideoWidth(), x.getVideoHeight()); x.start(); });
+            p.setOnVideoSizeChangedListener((x, a, b) -> { if (x == mp) fit(a, b); });
+            p.setOnErrorListener((x, a, b) -> { count.setText("Videota ei voitu näyttää"); return true; });
+            p.prepareAsync();
+        } catch (Exception e) { count.setText("Videota ei voitu näyttää"); }
+    }
+
+    private void release() { if (mp != null) { try { mp.release(); } catch (Exception ignored) {} mp = null; } }
 
     private void drag(View v) {
         final float[] s = new float[4];
@@ -209,7 +241,7 @@ public class OverlayService extends Service {
             sr = SpeechRecognizer.createSpeechRecognizer(this);
             sr.setRecognitionListener(listener);
         }
-        video.pause();
+        if (mp != null) { try { mp.pause(); } catch (Exception ignored) {} }
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fi-FI")
@@ -267,7 +299,7 @@ public class OverlayService extends Service {
         if (e != null) { title.setText(e.label); title.setVisibility(View.VISIBLE); status.setVisibility(View.GONE); }
         vbox.setVisibility(has || e == null ? View.VISIBLE : View.GONE);
         if (!has) {
-            video.stopPlayback(); video.setVisibility(View.INVISIBLE);
+            release(); pending = null; video.setVisibility(View.INVISIBLE);
             count.setText(e != null ? "Tälle sanalle ei ole videota. Avaa sana, niin näet lisää." : ""); mean.setText("");
             prev.setVisibility(View.INVISIBLE); next.setVisibility(View.INVISIBLE);
             return;
@@ -286,7 +318,7 @@ public class OverlayService extends Service {
         crop = v.credit.toLowerCase().contains("signbank") ? 0f : CROP;
         int n = cur.vids.size();
         video.setVisibility(View.VISIBLE);
-        video.setVideoURI(Uri.parse(SITE + v.src));
+        start(SITE + v.src);
         count.setText(n > 1 ? (vi + 1) + " / " + n + "  ·  pyyhkäise" : "");
         prev.setVisibility(n > 1 ? View.VISIBLE : View.INVISIBLE); next.setVisibility(n > 1 ? View.VISIBLE : View.INVISIBLE);
         String m = v.meaning.isEmpty() ? v.credit : (v.credit.isEmpty() ? v.meaning : v.meaning + "\n" + v.credit);
@@ -303,7 +335,7 @@ public class OverlayService extends Service {
 
     @Override public void onDestroy() {
         if (sr != null) { sr.destroy(); sr = null; }
-        if (frame != null) { try { video.stopPlayback(); wm.removeView(frame); } catch (Exception ignored) {} frame = null; root = null; }
+        if (frame != null) { try { release(); wm.removeView(frame); } catch (Exception ignored) {} frame = null; root = null; }
         super.onDestroy();
     }
 }
