@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.viittomat.pikahaku",
+   "sha256_cert_fingerprints": [
+    "90:62:F5:D9:75:65:AD:8F:44:71:0A:0F:94:23:A5:18:C4:0B:7B:65:8C:0F:65:C9:B8:D2:F4:1E:1A:E3:DD:02"
+   ]
+  }
+ }
+]

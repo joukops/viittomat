@@ -26,6 +26,17 @@
    "purpose": "any maskable"
   }
  ],
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "https://viittomat.com/manifest.json"
+  },
+  {
+   "platform": "play",
+   "id": "com.viittomat.pikahaku"
+  }
+ ],
+ "prefer_related_applications": false,
  "shortcuts": [
   {
    "name": "Puhehaku",
