@@ -498,6 +498,12 @@ html body .jumpflash{outline-color:transparent!important}}
 .gend h2{font-size:34px;margin:0;line-height:1.1}.gend .stars{font-size:38px;letter-spacing:4px}.gend .stars i{font-style:normal;opacity:.25}
 .gend p{margin:0;color:var(--soft);font-size:16px}.gend .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .gend .chip{background:var(--bg);border-radius:12px;padding:6px 12px 6px 6px;font-weight:700;display:flex;align-items:center;gap:6px;min-height:44px;color:var(--ink);font-size:16px}.gend .chip img{width:34px;height:34px;object-fit:contain;border-radius:6px}
+/*scrollhide*/ /* owner 12-19 (review item 5): in the dictionary the tab bar and the A-Ö strip slide away while scrolling down and come back when scrolling up, tapping the search bar or reaching the top; the search bar stays */
+html body.sbot.scrollhide:not(.barhidden):not(.bartop) .tabs{transform:translateY(calc(100% + 8px))}
+html body.sbot.scrollhide.bartop:not(.barhidden) .tabs{transform:translateY(calc(-100% - 8px))}
+html body.sbot.scrollhide:not(.barhidden) .statbtn{transform:translateY(140px);opacity:0;pointer-events:none}
+html body.sbot.scrollhide:not(.barhidden):not(.bartop) .sbox{bottom:calc(10px + env(safe-area-inset-bottom))}
+html body.sbot.scrollhide .sbox .letters{display:none}html body.sbot.scrollhide .lchev{display:none!important}
 .vh.asked{background:#1a7f64;cursor:default}
 .fbend{margin:26px 0 4px}.fbbox{margin:10px 0 14px}.fbhint{margin:0 0 6px;color:var(--soft)}.fbbox textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:20px;padding:12px 14px;border:2px solid #ccc;border-radius:16px;resize:vertical}.fbrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0 0}.fbrow .vh{font-size:20px;padding:10px 22px}.fbmsg{font-weight:700}
 html,body{overscroll-behavior:none}main{padding-bottom:116px}@media(min-width:621px){.tabs{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.tab{height:71px;font-size:21px;border-radius:22px}.tab svg{width:38px;height:38px}}.statbtn{bottom:calc(18px + env(safe-area-inset-bottom))}main{padding-bottom:106px}.tabhide,.tabhide:hover,.tabhide:active,.tabhide:focus,.tabshow,.tabshow:hover,.tabshow:active,.tabshow:focus{background:#fa8072;color:#fff}#statbtn,#set-stats,#set-infoedit,#set-infoeditor{display:none!important}#setbtn{left:calc(16px + env(safe-area-inset-left))}
@@ -525,7 +531,7 @@ label.setrow[hidden],#set-resetorder[hidden]{display:none!important}
 <div class="modal" id="settings" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="set-h">
   <button class="close" id="set-close" aria-label="Sulje">×</button>
   <button class="updnow" id="set-update" type="button" aria-label="Päivitä nyt">↻ Päivitä nyt</button>
-  <h2 id="set-h">Asetukset <span class="appver" style="font-size:15px;font-weight:600;color:var(--soft);margin-left:8px;white-space:nowrap">Versio v274 · 20.12.2026</span></h2>
+  <h2 id="set-h">Asetukset <span class="appver" style="font-size:15px;font-weight:600;color:var(--soft);margin-left:8px;white-space:nowrap">Versio v275 · 20.12.2026</span></h2>
   <div id="set-langbox" data-notr style="margin:0 0 10px"><div class="stylesw" id="set-lang" role="group" aria-label="Kieli / Språk / Language"><button data-lang="fi" lang="fi"><svg class="flag" viewBox="0 0 18 11" aria-hidden="true"><rect width="18" height="11" fill="#fff"/><rect x="5" width="3" height="11" fill="#002f6c"/><rect y="4" width="18" height="3" fill="#002f6c"/></svg>Suomi</button><button data-lang="sv" lang="sv"><svg class="flag" viewBox="0 0 16 10" aria-hidden="true"><rect width="16" height="10" fill="#006aa7"/><rect x="5" width="2" height="10" fill="#fecc00"/><rect y="4" width="16" height="2" fill="#fecc00"/></svg>Svenska</button><button data-lang="en" lang="en"><svg class="flag" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="ukc"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#ukc)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg>English</button></div><p id="set-langhint" lang="sv">Finlandssvenska tecken (FinSSL)</p></div>
   <p class="inforow" style="margin:0 0 6px"><button class="vh" id="set-infobtn" aria-expanded="false" aria-controls="set-info" aria-label="Tietoa sovelluksesta" style="font-size:17px;padding:9px 18px">ⓘ Tietoa sovelluksesta</button><button class="vh" id="set-voicebtn" aria-expanded="false" aria-controls="set-voice" aria-label="Ääniohjaus" style="font-size:17px;padding:9px 18px">🎙 Ääniohjaus</button></p>
   <div class="setinfo" id="set-voice" hidden></div>
@@ -4524,6 +4530,19 @@ function syncSheets(db){
   for (const P of [Element.prototype, window]) for (const m of ['scrollTo', 'scrollBy', 'scrollIntoView']) { const f = P[m]; if (typeof f !== 'function') continue;
     P[m] = function(a, ...r){ return f.call(this, mq.matches ? fix(a) : a, ...r); }; }
 })();
+/*scrollhidejs*/ // review item 5: hide bars while scrolling the dictionary down; show again on scroll up, top, tap on the search bar or focus in the bars
+(() => { const sc = document.getElementById('scroller'); if (!sc) return; let y0 = sc.scrollTop, acc = 0;
+  const set = on => { if (document.body.classList.contains('scrollhide') !== on) document.body.classList.toggle('scrollhide', on); };
+  sc.addEventListener('scroll', () => { const y = sc.scrollTop, d = y - y0; y0 = y;
+    if (!document.body.classList.contains('sbot') || document.body.classList.contains('barhidden')) { set(false); return; }
+    if (y < 60) { acc = 0; set(false); return; }
+    acc = (d > 0) === (acc > 0) ? acc + d : d;
+    if (acc > 24) set(true); else if (acc < -24) set(false); }, {passive: true});
+  const show = () => set(false);
+  document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.sbox, .tabs, .statbtn')) show(); }, true);
+  document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.sbox, .tabs, .statbtn, #skiplink')) show(); });
+  new MutationObserver(() => { if (!document.body.classList.contains('sbot')) set(false); }).observe(document.body, {attributes: true, attributeFilter: ['class']});
+})();
 /*barpos*/ // tab bar top/bottom and A-Ö letters top/bottom (owner 2026-12-17)
 function letMode(){ let v = null; try { v = localStorage.getItem('vk-letbot'); } catch(e) {} return v === '0' ? 'top' : v === 'off' ? 'off' : 'bot'; } // owner 12-18 20:56: 'off' = A-Ö bar hidden
 function letBot(){ return letMode() === 'bot'; } // owner 12-18: bottom is the default, '0' = top
@@ -5251,7 +5270,7 @@ document.addEventListener('ended', e => { const v = e.target; if (!(v instanceof
   addEventListener('vk-prefs', apply); apply();
 })();
 </script>
-<div class="vtag" aria-hidden="true">v274 · 20.12.2026</div>
+<div class="vtag" aria-hidden="true">v275 · 20.12.2026</div>
 <script>/*goatcounter*/(() => {
   const GCTEXT = "Sovellus laskee käyttöä GoatCounter-palvelulla ilman evästeitä ja tunnistamatta käyttäjiä. Tilastoihin tallentuu vain: sivun avaukset, katsotut sanat, haut joihin ei löytynyt sanaa, käytetty osio (Teemat, Sanakirja, Muistipeli), kieli, onko sovellus asennettu sekä selain, laitetyyppi ja maa. IP-osoitetta ei tallenneta. Tilastoinnin voi kytkeä pois Asetuksista.";
   const addPriv = () => { const box = document.getElementById('set-infotext'); if (!box || box.querySelector('.gcpriv') || /GoatCounter/.test(box.textContent)) return;
