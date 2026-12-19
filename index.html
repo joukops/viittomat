@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fi">
-<head><script>window.__pubdate='19.12.2026';</script>
+<head><script>window.__pubdate='20.12.2026';</script>
 <meta charset="utf-8">
 <script>/*qvearly*/(() => { if (!/[?&]puhe=1(&|$)/.test(location.search)) return; document.documentElement.classList.add('qvearly');
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, Q = window.__qv = {sr: !!SR, on: false, text: '', fin: null, ev: {}};
@@ -484,6 +484,10 @@ html body .cw .card:has(img),html body .cw .card:has(.ph){padding-top:21px}
 html body.lefty .cw .bm{right:auto;left:0;justify-content:flex-start;padding:0 0 0 14px}
 html body.lefty .cw .x{left:auto;right:5px}
 html body.nopics .dictgrid:not(.keeppics) .cw .bm{top:50%;transform:translateY(-50%);align-items:center}html body.lefty.nopics .dictgrid:not(.keeppics) .cw .bm{left:auto;right:8px;justify-content:flex-end;padding:0 14px 0 0}
+/*rmotion*/ /* owner 12-19 (review item 13): with "reduce motion" on: no decorative animation or sliding, mic listening = steady red, no jump highlight */
+@media(prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
+html body .qwrap .mic.on,html body.adult .qwrap .mic.on,html body .qwrap .mic.on:hover,html body .qwrap .mic.on:focus{animation:none!important;background:#d93025!important;color:#fff!important}
+html body .jumpflash{outline-color:transparent!important}}
 .vh.asked{background:#1a7f64;cursor:default}
 .fbend{margin:26px 0 4px}.fbbox{margin:10px 0 14px}.fbhint{margin:0 0 6px;color:var(--soft)}.fbbox textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:20px;padding:12px 14px;border:2px solid #ccc;border-radius:16px;resize:vertical}.fbrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0 0}.fbrow .vh{font-size:20px;padding:10px 22px}.fbmsg{font-weight:700}
 html,body{overscroll-behavior:none}main{padding-bottom:116px}@media(min-width:621px){.tabs{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.tab{height:71px;font-size:21px;border-radius:22px}.tab svg{width:38px;height:38px}}.statbtn{bottom:calc(18px + env(safe-area-inset-bottom))}main{padding-bottom:106px}.tabhide,.tabhide:hover,.tabhide:active,.tabhide:focus,.tabshow,.tabshow:hover,.tabshow:active,.tabshow:focus{background:#fa8072;color:#fff}#statbtn,#set-stats,#set-infoedit,#set-infoeditor{display:none!important}#setbtn{left:calc(16px + env(safe-area-inset-left))}
@@ -511,7 +515,7 @@ label.setrow[hidden],#set-resetorder[hidden]{display:none!important}
 <div class="modal" id="settings" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="set-h">
   <button class="close" id="set-close" aria-label="Sulje">×</button>
   <button class="updnow" id="set-update" type="button" aria-label="Päivitä nyt">↻ Päivitä nyt</button>
-  <h2 id="set-h">Asetukset <span class="appver" style="font-size:15px;font-weight:600;color:var(--soft);margin-left:8px;white-space:nowrap">Versio v272 · 19.12.2026</span></h2>
+  <h2 id="set-h">Asetukset <span class="appver" style="font-size:15px;font-weight:600;color:var(--soft);margin-left:8px;white-space:nowrap">Versio v273 · 20.12.2026</span></h2>
   <div id="set-langbox" data-notr style="margin:0 0 10px"><div class="stylesw" id="set-lang" role="group" aria-label="Kieli / Språk / Language"><button data-lang="fi" lang="fi"><svg class="flag" viewBox="0 0 18 11" aria-hidden="true"><rect width="18" height="11" fill="#fff"/><rect x="5" width="3" height="11" fill="#002f6c"/><rect y="4" width="18" height="3" fill="#002f6c"/></svg>Suomi</button><button data-lang="sv" lang="sv"><svg class="flag" viewBox="0 0 16 10" aria-hidden="true"><rect width="16" height="10" fill="#006aa7"/><rect x="5" width="2" height="10" fill="#fecc00"/><rect y="4" width="16" height="2" fill="#fecc00"/></svg>Svenska</button><button data-lang="en" lang="en"><svg class="flag" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="ukc"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#ukc)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg>English</button></div><p id="set-langhint" lang="sv">Finlandssvenska tecken (FinSSL)</p></div>
   <p class="inforow" style="margin:0 0 6px"><button class="vh" id="set-infobtn" aria-expanded="false" aria-controls="set-info" aria-label="Tietoa sovelluksesta" style="font-size:17px;padding:9px 18px">ⓘ Tietoa sovelluksesta</button><button class="vh" id="set-voicebtn" aria-expanded="false" aria-controls="set-voice" aria-label="Ääniohjaus" style="font-size:17px;padding:9px 18px">🎙 Ääniohjaus</button></p>
   <div class="setinfo" id="set-voice" hidden></div>
@@ -3192,7 +3196,7 @@ function markFin(){
 }
 /*autoplay*/ // owner 12-19 02:18: Lisää asetuksia: autoplay on/off (vk-autoplay '0' = off) and repeat count (vk-autorep, default 5, '0' = endless)
 const autoOn = () => { try { return localStorage.getItem('vk-autoplay') !== '0'; } catch(e) { return true; } };
-const autoRep = () => { let n = NaN; try { n = parseInt(localStorage.getItem('vk-autorep'), 10); } catch(e) {} return isNaN(n) ? 5 : n; };
+const autoRep = () => { let n = NaN; try { n = parseInt(localStorage.getItem('vk-autorep'), 10); } catch(e) {} return isNaN(n) ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 5) : n; }; /*rmotion: 1 play by default with reduce motion*/
 /*vsound*/ const vSound = () => { try { return localStorage.getItem('vk-vsound') === '1'; } catch(e) { return false; } };
 const autoAttr = () => !autoOn() ? 'loop' : (autoRep() === 0 ? 'autoplay loop' : `autoplay data-rep="${autoRep()}"`);
 function wordView(w, key){
@@ -3344,7 +3348,7 @@ function gameInner(){
   if (gamePool().length < 4) return `<div class="peli">Peliin tarvitaan ainakin neljä sanaa, joilla on video.${gsel.length ? ' Valitse lisää teemoja yläpuolen napista.' : ''}</div>`;
   const t = G.target, back = (side, label) => `<button class="gcard back" data-g="${side}" aria-label="${label}"><span>?</span></button>`;
   const picFace = w => `<div class="gface">${pic(W[w].pic, w)}<b>${esc(W[w].label)}</b></div>`;
-  const vidFace = w => `<div class="gface"><video src="${esc(mainVid(w).src)}" autoplay loop muted playsinline></video></div>`;
+  const vidFace = w => `<div class="gface"><video src="${esc(mainVid(w).src)}" autoplay ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'data-rep="2"' : 'loop'} muted playsinline></video></div>`;
   const opt = (w, kind) => `<button class="gopt${G.wrong.includes(w) ? ' wrong' : ''}${G.done && w === t ? ' right' : ''}" data-g="pick" data-gw="${esc(w)}" ${G.wrong.includes(w) || G.done ? 'disabled' : ''} aria-label="Vaihtoehto">${kind === 'pic' ? pic(W[w].pic, w) + `<small>${esc(W[w].label)}</small>` : `<video src="${esc(mainVid(w).src)}" autoplay loop muted playsinline></video>`}</button>`;
   const okv = D.game && D.game.ok;
   const win = face => `<button class="gcard gwin" data-gopen="${esc(t)}" aria-label="Avaa sanan ${esc(W[t].label)} sivu"><div class="gok"><b>Oikein!</b>${praise(streak) ? `<span class="gpraise">${esc(praise(streak))}</span>` : ''}</div>${face}</button>`;
@@ -4492,6 +4496,11 @@ function syncSheets(db){
   addEventListener('vk-prefs', () => setTimeout(sink, 0)); setTimeout(sink, 0);
 })();
 /*skiplinkjs*/ document.getElementById('skiplink')?.addEventListener('click', e => { e.preventDefault(); const go = () => { const q = document.getElementById('q'); if (q) { q.focus(); return true; } return false; }; if (!go()) { document.getElementById('t-sana')?.click(); setTimeout(go, 80); } });
+/*rmotionjs*/ // review item 13: reduce motion -> smooth scrolling becomes an instant jump
+(() => { const mq = matchMedia('(prefers-reduced-motion: reduce)'); const fix = o => (o && typeof o === 'object' && o.behavior === 'smooth') ? Object.assign({}, o, {behavior: 'auto'}) : o;
+  for (const P of [Element.prototype, window]) for (const m of ['scrollTo', 'scrollBy', 'scrollIntoView']) { const f = P[m]; if (typeof f !== 'function') continue;
+    P[m] = function(a, ...r){ return f.call(this, mq.matches ? fix(a) : a, ...r); }; }
+})();
 /*barpos*/ // tab bar top/bottom and A-Ö letters top/bottom (owner 2026-12-17)
 function letMode(){ let v = null; try { v = localStorage.getItem('vk-letbot'); } catch(e) {} return v === '0' ? 'top' : v === 'off' ? 'off' : 'bot'; } // owner 12-18 20:56: 'off' = A-Ö bar hidden
 function letBot(){ return letMode() === 'bot'; } // owner 12-18: bottom is the default, '0' = top
@@ -4514,7 +4523,7 @@ document.addEventListener('click', ev => { const a = ev.target.closest('a.jump')
   setTimeout(() => t.scrollIntoView({behavior:'smooth', block:'start'}), 80); t.classList.add('jumpflash'); setTimeout(() => t.classList.remove('jumpflash'), 1600); });
 addEventListener('load', () => setTimeout(jumpFix, 0)); document.addEventListener('click', ev => { if (ev.target.closest('#setbtn, #set-infobtn')) setTimeout(jumpFix, 0); }, true);
 /*fbinl*/ // owner 2026-12-19: [text](#palaute) in the info = inline feedback button (opens the feedback box where one exists), {päivämäärä} = latest update date
-const APPDATE_INFO = '19.12.2026';
+const APPDATE_INFO = '20.12.2026';
 document.addEventListener('click', ev => { const b = ev.target.closest('.fbinl'); if (!b) return; ev.preventDefault();
   const f = document.querySelector('#settings .fbbtn'); if (f){ if (f.getAttribute('aria-expanded') !== 'true') f.click(); setTimeout(() => (f.nextElementSibling || f).scrollIntoView({behavior:'smooth', block:'center'}), 60); f.classList.add('jumpflash'); setTimeout(() => f.classList.remove('jumpflash'), 1600); }
   else { b.title = 'Palautelomake on sovelluksen julkisessa versiossa.'; b.classList.add('jumpflash'); setTimeout(() => b.classList.remove('jumpflash'), 1200); } });
@@ -4974,7 +4983,9 @@ try { if (localStorage.getItem('vk-nofs') === '1'){ localStorage.setItem('vk-fso
   const ytRate = () => { let v = null; try { v = localStorage.getItem('vk-ytslow'); } catch(e) {} return v === '1' ? .5 : v === '2' ? .25 : 1; };  // v198 default 1x after the 0,25x slow start (owner 12-19)
   const ytLab = () => { const r = ytRate(); return r === 1 ? '1×' : r === .5 ? '0,5×' : '0,25×'; };
   const YTSW = (() => { const m = /[?&]ytsw=([\d.]+)/.exec(location.search); return m ? Math.max(0, +m[1]) * 1000 : 0; })();  // owner 12-19 02:28: no slow start by default (was 3,5 s); ?ytsw=N still tests it
-  const autoRep = () => { try { if (localStorage.getItem('vk-autoplay') === '0') return 0; const v = localStorage.getItem('vk-autorep'); return v === null ? 5 : (+v || 0); } catch(e) { return 5; } };
+  const autoRep = () => { try { if (localStorage.getItem('vk-autoplay') === '0') return 0; const v = localStorage.getItem('vk-autorep'); return v === null ? (RM5() ? 1 : 5) : (+v || 0); } catch(e) { return 5; } };
+  // reduced motion (Versio 251 /*rmotion*/): default 1 round when the OS asks for less motion; the user's own choice wins
+  function RM5(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e) { return false; } }
   const wantRate = f => { let r = /vimeo/.test(f.src) ? (slow() ? .5 : 1) : ytRate(); if (f._slowUntil && Date.now() < f._slowUntil) r = Math.min(r, .25); return r; };
   const rate = f => { if (f._noslow) return; const r = wantRate(f); f._rateSent = r; f._rateAt = Date.now();
     try { f.contentWindow.postMessage(JSON.stringify(/vimeo/.test(f.src) ? {method:'setPlaybackRate', value:r} : {event:'command', func:'setPlaybackRate', args:[r]}), '*'); } catch(e) {} };
@@ -5192,11 +5203,11 @@ document.addEventListener('ended', e => { const v = e.target; if (!(v instanceof
 })();
 /*autoplayjs*/ (() => { const a = document.getElementById('set-auto'), r = document.getElementById('set-autorep');
   const autoOn = () => { try { return localStorage.getItem('vk-autoplay') !== '0'; } catch(e) { return true; } };
-  const autoRep = () => { let n = NaN; try { n = parseInt(localStorage.getItem('vk-autorep'), 10); } catch(e) {} return isNaN(n) ? 5 : n; };
+  const autoRep = () => { let n = NaN; try { n = parseInt(localStorage.getItem('vk-autorep'), 10); } catch(e) {} return isNaN(n) ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 5) : n; }; /*rmotion: 1 play by default with reduce motion*/
   const apply = () => { const on = autoOn(), n = autoRep(); a?.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.auto === '1') === on)));
     r?.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(+b.dataset.rep === n)); b.disabled = !on; }); if (r) r.style.opacity = on ? '' : '.45'; };
   a?.addEventListener('click', ev => { const b = ev.target.closest('[data-auto]'); if (!b) return; try { b.dataset.auto === '0' ? localStorage.setItem('vk-autoplay', '0') : localStorage.removeItem('vk-autoplay'); } catch(e) {} apply(); });
-  r?.addEventListener('click', ev => { const b = ev.target.closest('[data-rep]'); if (!b) return; try { b.dataset.rep === '5' ? localStorage.removeItem('vk-autorep') : localStorage.setItem('vk-autorep', b.dataset.rep); } catch(e) {} apply(); });
+  r?.addEventListener('click', ev => { const b = ev.target.closest('[data-rep]'); if (!b) return; try { b.dataset.rep === '5' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? localStorage.removeItem('vk-autorep') : localStorage.setItem('vk-autorep', b.dataset.rep); } catch(e) {} apply(); });
   addEventListener('vk-prefs', apply); apply();
 })();
 /*vsoundjs*/ (() => { const el = document.getElementById('set-sound');
@@ -5217,7 +5228,7 @@ document.addEventListener('ended', e => { const v = e.target; if (!(v instanceof
   addEventListener('vk-prefs', apply); apply();
 })();
 </script>
-<div class="vtag" aria-hidden="true">v272 · 19.12.2026</div>
+<div class="vtag" aria-hidden="true">v273 · 20.12.2026</div>
 <script>/*goatcounter*/(() => {
   const GCTEXT = "Sovellus laskee käyttöä GoatCounter-palvelulla ilman evästeitä ja tunnistamatta käyttäjiä. Tilastoihin tallentuu vain: sivun avaukset, katsotut sanat, haut joihin ei löytynyt sanaa, käytetty osio (Teemat, Sanakirja, Muistipeli), kieli, onko sovellus asennettu sekä selain, laitetyyppi ja maa. IP-osoitetta ei tallenneta. Tilastoinnin voi kytkeä pois Asetuksista.";
   const addPriv = () => { const box = document.getElementById('set-infotext'); if (!box || box.querySelector('.gcpriv') || /GoatCounter/.test(box.textContent)) return;
