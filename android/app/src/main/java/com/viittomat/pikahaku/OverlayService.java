@@ -51,7 +51,7 @@ public class OverlayService extends Service {
     private WindowManager.LayoutParams lp;
     private LinearLayout root;
     private FrameLayout frame;
-    private TextView title, status, count, mean;
+    private TextView status, count, mean, credit;
     // TextureView (not VideoView): a SurfaceView ignores the window's clipping, so cropped videos spilled outside it
     private TextureView video;
     private MediaPlayer mp;
@@ -114,21 +114,7 @@ public class OverlayService extends Service {
         frame = new FrameLayout(this); frame.setPadding(dp(10), dp(6), dp(10), dp(16)); frame.setClipToPadding(false);
         frame.addView(root, new FrameLayout.LayoutParams(-1, -2));
 
-        // header: word (or status) + close; drag it to move the window
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setMinimumHeight(dp(48));
-        title = new TextView(this); title.setTextSize(26); title.setTextColor(INK); title.setTypeface(null, Typeface.BOLD); title.setMaxLines(2);
-        title.setEllipsize(TextUtils.TruncateAt.END); title.setPadding(dp(8), 0, dp(6), 0);
-        status = new TextView(this); status.setTextSize(18); status.setTextColor(SOFT); status.setPadding(dp(8), 0, dp(6), 0);
-        LinearLayout tb = new LinearLayout(this); tb.setOrientation(LinearLayout.VERTICAL);
-        tb.addView(title); tb.addView(status);
-        head.addView(tb, new LinearLayout.LayoutParams(0, -2, 1));
-        Button x = button("×", PINK, INK, 24); x.setPadding(0, 0, 0, 0);
-        x.setOnClickListener(v -> stopSelf());
-        head.addView(x, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        root.addView(head);
-        drag(head);
+        drag(root);  // drag the window by any free spot (not the video or a button)
 
         // video, 16:9, swipe = other videos, tap = pause/play
         vbox = new FrameLayout(this);
@@ -152,7 +138,7 @@ public class OverlayService extends Service {
         touch.setOnTouchListener((v, e) -> gd.onTouchEvent(e));
         vbox.addView(touch, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-1, (w - dp(16)) * 9 / 16);
-        vlp.topMargin = dp(4);
+        vlp.topMargin = dp(2);
         root.addView(vbox, vlp);
         boxW = w - dp(16);
 
@@ -165,19 +151,27 @@ public class OverlayService extends Service {
         nav.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
         nav.addView(next, new LinearLayout.LayoutParams(dp(56), dp(44)));
         root.addView(nav);
-        mean = new TextView(this); mean.setTextSize(15); mean.setTextColor(SOFT); mean.setGravity(Gravity.CENTER); mean.setPadding(dp(4), 0, dp(4), 0);
+        // Jouko 12-19 04:31: video on top, no word title; the video's meaning in a larger font, credit small
+        mean = new TextView(this); mean.setTextSize(21); mean.setTextColor(INK); mean.setTypeface(null, Typeface.BOLD); mean.setGravity(Gravity.CENTER);
+        mean.setPadding(dp(6), 0, dp(6), 0);
         root.addView(mean);
+        credit = new TextView(this); credit.setTextSize(13); credit.setTextColor(SOFT); credit.setGravity(Gravity.CENTER); credit.setPadding(dp(6), dp(2), dp(6), 0);
+        root.addView(credit);
+        status = new TextView(this); status.setTextSize(19); status.setTextColor(SOFT); status.setGravity(Gravity.CENTER); status.setPadding(dp(6), dp(4), dp(6), dp(4));
+        root.addView(status);
 
-        // Avaa sana | Kuuntele
-        LinearLayout row = new LinearLayout(this);
-        open = button("Avaa sana", 0xff6b7079, Color.WHITE, 19);
-        mic = button("🎤 Kuuntele", ACC, Color.WHITE, 19);
+        // bottom: Avaa sana (small, left) · Kuuntele (centre) · × (right)
+        FrameLayout row = new FrameLayout(this);
+        open = button("Avaa sana", 0xff6b7079, Color.WHITE, 15);
+        mic = button("🎤 Kuuntele", ACC, Color.WHITE, 19); mic.setPadding(dp(18), 0, dp(18), 0);
+        Button x = button("×", PINK, INK, 24); x.setPadding(0, 0, 0, 0);
         open.setOnClickListener(v -> openWord());
         mic.setOnClickListener(v -> { if (listening) stopListening(); else listen(); });
-        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, dp(56), 1), b2 = new LinearLayout.LayoutParams(0, dp(56), 1);
-        b1.rightMargin = dp(4); b2.leftMargin = dp(4);
-        row.addView(open, b1); row.addView(mic, b2);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2); rlp.topMargin = dp(10);
+        x.setOnClickListener(v -> stopSelf());
+        row.addView(open, new FrameLayout.LayoutParams(-2, dp(40), Gravity.START | Gravity.CENTER_VERTICAL));
+        row.addView(mic, new FrameLayout.LayoutParams(-2, dp(56), Gravity.CENTER));
+        row.addView(x, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.END | Gravity.CENTER_VERTICAL));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2); rlp.topMargin = dp(8);
         root.addView(row, rlp);
 
         lp = new WindowManager.LayoutParams(w + dp(20), WindowManager.LayoutParams.WRAP_CONTENT,
@@ -260,7 +254,9 @@ public class OverlayService extends Service {
         mic.setBackground(round(on ? LIVE : ACC, 28));
     }
 
-    private void say(String s) { title.setVisibility(View.GONE); status.setVisibility(View.VISIBLE); status.setText(s); }
+    private void say(String s) { mean.setVisibility(View.GONE); credit.setVisibility(View.GONE); status.setVisibility(View.VISIBLE); status.setText(s); }
+
+    private void showMeaning() { status.setVisibility(View.GONE); mean.setVisibility(mean.length() > 0 ? View.VISIBLE : View.GONE); credit.setVisibility(credit.length() > 0 ? View.VISIBLE : View.GONE); }
 
     private final RecognitionListener listener = new RecognitionListener() {
         @Override public void onReadyForSpeech(Bundle b) { setListening(true); }
@@ -284,10 +280,10 @@ public class OverlayService extends Service {
         @Override public void onError(int err) {
             setListening(false);
             if (err == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) { h.postDelayed(OverlayService.this::listen, 300); return; }
-            if (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { if (cur == null) say("En kuullut sanaa. Paina Kuuntele."); return; }
+            if (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { if (cur == null) say("En kuullut sanaa. Paina Kuuntele."); else showMeaning(); return; }
             if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { say("Salli mikrofoni Pikahaun asetuksista."); return; }
             if (err == SpeechRecognizer.ERROR_NETWORK || err == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) { say("Ei verkkoyhteyttä puheentunnistukseen."); return; }
-            if (cur == null) say("Kuuntelu keskeytyi. Paina Kuuntele.");
+            if (cur == null) say("Kuuntelu keskeytyi. Paina Kuuntele."); else showMeaning();
         }
     };
 
@@ -296,11 +292,11 @@ public class OverlayService extends Service {
         cur = e; vi = 0;
         boolean has = e != null && !e.vids.isEmpty();
         open.setEnabled(e != null); open.setAlpha(e != null ? 1f : .4f);
-        if (e != null) { title.setText(e.label); title.setVisibility(View.VISIBLE); status.setVisibility(View.GONE); }
         vbox.setVisibility(has || e == null ? View.VISIBLE : View.GONE);
         if (!has) {
             release(); pending = null; video.setVisibility(View.INVISIBLE);
-            count.setText(e != null ? "Tälle sanalle ei ole videota. Avaa sana, niin näet lisää." : ""); mean.setText("");
+            count.setText(""); mean.setText(""); credit.setText("");
+            if (e != null) say(e.label + ": ei videota. Avaa sana, niin näet lisää.");
             prev.setVisibility(View.INVISIBLE); next.setVisibility(View.INVISIBLE);
             return;
         }
@@ -321,8 +317,9 @@ public class OverlayService extends Service {
         start(SITE + v.src);
         count.setText(n > 1 ? (vi + 1) + " / " + n + "  ·  pyyhkäise" : "");
         prev.setVisibility(n > 1 ? View.VISIBLE : View.INVISIBLE); next.setVisibility(n > 1 ? View.VISIBLE : View.INVISIBLE);
-        String m = v.meaning.isEmpty() ? v.credit : (v.credit.isEmpty() ? v.meaning : v.meaning + "\n" + v.credit);
-        mean.setText(m);
+        mean.setText(v.meaning.isEmpty() ? cur.label : v.meaning);
+        credit.setText(v.credit);
+        showMeaning();
     }
 
     private void openWord() {
