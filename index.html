@@ -462,7 +462,7 @@ label.setrow[hidden],#set-resetorder[hidden]{display:none!important}
 <div class="modal" id="settings" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="set-h">
   <button class="close" id="set-close" aria-label="Sulje">×</button>
   <button class="updnow" id="set-update" type="button" aria-label="Päivitä nyt">↻ Päivitä nyt</button>
-  <h2 id="set-h">Asetukset <span class="appver" style="font-size:15px;font-weight:600;color:var(--soft);margin-left:8px;white-space:nowrap">Versio v249 · 19.12.2026</span></h2>
+  <h2 id="set-h">Asetukset <span class="appver" style="font-size:15px;font-weight:600;color:var(--soft);margin-left:8px;white-space:nowrap">Versio v250 · 19.12.2026</span></h2>
   <div id="set-langbox" data-notr style="margin:0 0 10px"><div class="stylesw" id="set-lang" role="group" aria-label="Kieli / Språk / Language"><button data-lang="fi" lang="fi"><svg class="flag" viewBox="0 0 18 11" aria-hidden="true"><rect width="18" height="11" fill="#fff"/><rect x="5" width="3" height="11" fill="#002f6c"/><rect y="4" width="18" height="3" fill="#002f6c"/></svg>Suomi</button><button data-lang="sv" lang="sv"><svg class="flag" viewBox="0 0 16 10" aria-hidden="true"><rect width="16" height="10" fill="#006aa7"/><rect x="5" width="2" height="10" fill="#fecc00"/><rect y="4" width="16" height="2" fill="#fecc00"/></svg>Svenska</button><button data-lang="en" lang="en"><svg class="flag" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="ukc"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#ukc)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg>English</button></div></div>
   <p class="inforow" style="margin:0 0 6px"><button class="vh" id="set-infobtn" aria-expanded="false" aria-controls="set-info" aria-label="Tietoa sovelluksesta" style="font-size:17px;padding:9px 18px">ⓘ Tietoa sovelluksesta</button><button class="vh" id="set-voicebtn" aria-expanded="false" aria-controls="set-voice" aria-label="Ääniohjaus" style="font-size:17px;padding:9px 18px">🎙 Ääniohjaus</button></p>
   <div class="setinfo" id="set-voice" hidden></div>
@@ -3724,8 +3724,7 @@ setTimeout(() => { if (dict || (window.claude && claude.use)) return; const SR =
   Q.ev.state = () => { look(Q.on); if (!Q.on && !curW && !Q.fin) idleText(); };
   Q.ev.error = () => { if (Q.err === 'not-allowed' || Q.err === 'service-not-allowed') say(T('Salli mikrofoni, niin puhehaku toimii.')); };
   const close = w => { open = false; Q.stop(); Q.ev = {}; document.body.classList.remove('qvon'); document.documentElement.classList.remove('qvearly'); box.remove();
-    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch(e) {}
-    if (w){ q = w; openWord(w, 'search'); } };
+      if (w){ q = w; openWord(w, 'search'); } };
   $('.qvx').onclick = () => { Q.stop(); try { window.close(); } catch(e) {} setTimeout(() => { if (open && !document.hidden) close(null); }, 400); };
   op.onclick = () => close(curW);
   mic.onclick = listen;
@@ -3745,6 +3744,9 @@ setTimeout(() => { if (dict || (window.claude && claude.use)) return; const SR =
 })();
 /*sanaurl*/ // ?sana=WORD opens that word page (the Android quick-search app's "Avaa sana" button)
 (() => { const m = /[?&]sana=([^&#]+)/.exec(location.search); if (!m) return; let t = ''; try { t = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch(e) { return; }
+  // &seen=w1|w2|... (oldest first): words found with Pikahaku since the last Avaa sana -> Katsotut sanat (only when collecting is on)
+  const sm = /[?&]seen=([^&#]*)/.exec(location.search);
+  if (sm) { let ws = []; try { ws = decodeURIComponent(sm[1].replace(/\+/g, ' ')).split('|'); } catch(e) {} ws.map(x => find(x)).filter(Boolean).forEach(x => markSeen(x)); }
   try { history.replaceState(history.state, '', location.pathname + location.hash); } catch(e) {}
   const w = find(t); if (w) setTimeout(() => { q = w; openWord(w, 'search'); }, 0); })();
 
@@ -4645,7 +4647,7 @@ try { if (localStorage.getItem('vk-nofs') === '1'){ localStorage.setItem('vk-fso
 (() => {
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) return localStorage.removeItem(k); localStorage.setItem(k, v); } catch(e) { return null; } };
   const T = s => (window.__vkT ? window.__vkT(s) : s);
-  const PKID = 'com.viittomat.pikahaku', PKLATEST = 8;
+  const PKID = 'com.viittomat.pikahaku', PKLATEST = 10;
   const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
   if (standalone) LS('vk-pwainst', '1');
   // the page may already have replaced ?sana=…&from=pikahaku in the address bar: read the original navigation URL
@@ -5013,7 +5015,7 @@ document.addEventListener('ended', e => { const v = e.target; if (!(v instanceof
   addEventListener('vk-prefs', apply); apply();
 })();
 </script>
-<div class="vtag" aria-hidden="true">v249 · 19.12.2026</div>
+<div class="vtag" aria-hidden="true">v250 · 19.12.2026</div>
 <script>/*goatcounter*/(() => {
   const GCTEXT = "Sovellus laskee käyttöä GoatCounter-palvelulla ilman evästeitä ja tunnistamatta käyttäjiä. Tilastoihin tallentuu vain: sivun avaukset, katsotut sanat, haut joihin ei löytynyt sanaa, käytetty osio (Teemat, Sanakirja, Muistipeli), kieli, onko sovellus asennettu sekä selain, laitetyyppi ja maa. IP-osoitetta ei tallenneta. Tilastoinnin voi kytkeä pois Asetuksista.";
   const addPriv = () => { const box = document.getElementById('set-infotext'); if (!box || box.querySelector('.gcpriv') || /GoatCounter/.test(box.textContent)) return;
