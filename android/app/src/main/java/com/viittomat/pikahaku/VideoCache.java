@@ -22,7 +22,7 @@ final class VideoCache {
     private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final java.util.Set<String> CHECKED = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
-    private static final long MAX = 80L * 1024 * 1024;
+    private static final long MAX = 50L * 1024 * 1024;
 
     interface Done { void file(File f); }
 

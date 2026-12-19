@@ -6,8 +6,8 @@ android {
         applicationId 'com.viittomat.pikahaku'
         minSdk 26
         targetSdk 35
-        versionCode 10
-        versionName '10'
+        versionCode 11
+        versionName '11'
         buildConfigField 'String', 'BUILD_DATE', '"19.12.2026"'
     }
     buildFeatures { buildConfig true }
