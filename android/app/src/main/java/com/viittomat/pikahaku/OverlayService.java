@@ -90,10 +90,10 @@ public class OverlayService extends Service {
 
     private void foreground() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("pikahaku", "Pikahaku", NotificationManager.IMPORTANCE_MIN));
+        nm.createNotificationChannel(new NotificationChannel("pikahaku", "Viittomat Pikahaku", NotificationManager.IMPORTANCE_MIN));
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, OverlayService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, "pikahaku").setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                .setContentTitle("Pikahaku on auki · Versio " + BuildConfig.VERSION_NAME + " · " + BuildConfig.BUILD_DATE).setContentText("Napauta, niin ikkuna sulkeutuu").setContentIntent(stop).setOngoing(true).build();
+                .setContentTitle("Viittomat Pikahaku on auki · Versio " + BuildConfig.VERSION_NAME + " · " + BuildConfig.BUILD_DATE).setContentText("Napauta, niin ikkuna sulkeutuu").setContentIntent(stop).setOngoing(true).build();
         if (Build.VERSION.SDK_INT >= 30) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
         else startForeground(1, n);
     }
@@ -166,7 +166,7 @@ public class OverlayService extends Service {
         root.addView(status);
 
         // "Päivitä Pikahaku" when viittomat.com has a newer version (pikahaku.json "apk")
-        upd = button("⬇ Päivitä Pikahaku", 0xffe8f0fe, 0xff1a4fbf, 15);
+        upd = button("⬇ Päivitä sovellus", 0xffe8f0fe, 0xff1a4fbf, 15);
         upd.setOnClickListener(v -> { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE + "viittomat-pikahaku.apk")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); stopSelf(); });
         upd.setVisibility(View.GONE);
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-2, dp(40)); ulp.gravity = Gravity.CENTER_HORIZONTAL; ulp.topMargin = dp(6);

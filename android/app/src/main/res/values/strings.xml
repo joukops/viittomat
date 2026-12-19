@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Pikahaku</string>
+    <string name="app_name">Viittomat Pikahaku</string>
     <!-- lets viittomat.com see that Pikahaku is installed (navigator.getInstalledRelatedApps) -->
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://viittomat.com\"}}]</string>
 </resources>

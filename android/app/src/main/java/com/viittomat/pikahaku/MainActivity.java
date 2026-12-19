@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         card.addView(t);
         info = new TextView(this);
         info.setTextSize(17); info.setTextColor(0xff444444);
-        info.setText("Pikahaku tarvitsee kaksi lupaa: mikrofonin, jotta se kuulee sanan, ja näkymisen muiden sovellusten päällä, jotta video näkyy pienessä ikkunassa kotinäytön päällä.");
+        info.setText("Viittomat Pikahaku tarvitsee kaksi lupaa: mikrofonin, jotta se kuulee sanan, ja näkymisen muiden sovellusten päällä, jotta video näkyy pienessä ikkunassa kotinäytön päällä.");
         info.setPadding(0, dp(10), 0, dp(14));
         card.addView(info);
         Button mic = new Button(this); mic.setText("1. Salli mikrofoni"); mic.setAllCaps(false); mic.setTextSize(18);
@@ -77,6 +77,6 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         if (ready()) go();
-        else if (micOk()) info.setText("Mikrofoni on sallittu. Salli vielä näkyminen muiden sovellusten päällä (Pikahaku → päälle).");
+        else if (micOk()) info.setText("Mikrofoni on sallittu. Salli vielä näkyminen muiden sovellusten päällä (Viittomat Pikahaku → päälle).");
     }
 }
