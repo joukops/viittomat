@@ -2,16 +2,18 @@
 
 Kuvasanakirja viittomista / A picture dictionary of Finnish signs: https://viittomat.com
 
-Kuvat ja viittomakuvat: Papunetin kuvapankki (papunet.net) ja kuvien alkuperäiset tekijät, ARASAAC (Sergio Palao, CC BY-NC-SA). Videot: Suomen Signbank (CC BY-NC-SA 4.0), Suvi / Kuurojen Liitto (CC BY-NC-SA 4.0), SignWiki, Sanoista käsin / Diakonia-ammattikorkeakoulu. Ei kaupalliseen käyttöön.
+**Lyhyesti:** Lähdekoodi on julkisesti luettavissa, jotta kuka tahansa voi tarkistaa sovelluksen turvallisuuden. Kuka tahansa, myös yritys, saa käyttää viittomat.com-sovellusta (ja Pikahakua) sellaisenaan, myös työssään. Saat lukea koodia ja testata sitä omalla koneellasi. Sovelluksen tai sen osien kopioiminen, muokkaaminen omaksi versioksi, myyminen ja julkaiseminen vaatii tekijän kirjallisen luvan. Kuvilla, viittomakuvilla ja videoilla on omat ei-kaupalliset ehtonsa: esimerkiksi niiden tulostaminen tai jakaminen kaupallisessa toiminnassa vaatii luvan aineiston omistajalta.
 
-## Licence / Lisenssi
+**In short:** The source code is public so that anyone can check that the app is safe. Anyone, including companies, may use the viittomat.com app (and Pikahaku) as it is, also in their work. You may read the code and test it on your own computer. Copying the app or any part of it, making your own version, selling it or publishing it needs the author's written permission. The pictures, sign pictures and videos have their own noncommercial terms: for example, printing or sharing them in commercial work needs permission from their owners.
 
-**English.** The source code is publicly available under the [PolyForm Noncommercial License 1.0.0](LICENSE), together with an [additional permission for voluntary donations](LICENSE-ADDITIONAL-PERMISSION.md). You may use, change and share it for noncommercial purposes.
+## Lisenssi / Licence
+
+Koodi: [PolyForm Strict License 1.0.0](LICENSE) ja [lisäehdot](LICENSE-ADDITIONAL-TERMS.md). Code: [PolyForm Strict License 1.0.0](LICENSE) with [additional terms](LICENSE-ADDITIONAL-TERMS.md).
 
 Required Notice: Copyright 2026 joukops (https://viittomat.com)
 
-The pictures, sign pictures and videos are **not** covered by this licence. They keep their own terms: ARASAAC, Suomen Signbank and Suvi under CC BY-NC-SA 4.0. Papunet (Papunetin kuvapankki) and Sanoista käsin materials are used with permission granted to this app only, and that permission does not pass to other versions. The bundled qrcode-generator library (MIT) and the fonts (SIL Open Font License) keep their own licences.
+## Kuvat, viittomakuvat ja videot / Pictures, sign pictures and videos
 
-**Suomeksi.** Lähdekoodi on julkisesti nähtävillä, ja sitä koskee [PolyForm Noncommercial License 1.0.0](LICENSE) sekä [lisälupa vapaaehtoisille lahjoituksille](LICENSE-ADDITIONAL-PERMISSION.md). Koodia saa käyttää, muuttaa ja jakaa ei-kaupallisiin tarkoituksiin.
+Repon kuva- ja videotiedostot eivät kuulu PolyForm Strict -lisenssin piiriin. ARASAAC-kuvat (Sergio Palao, Aragonian hallitus), Suomen Signbankin videot ja Suvin (Kuurojen Liitto ry) videot ovat lisenssillä CC BY-NC-SA 4.0, ja niitä saa käyttää sen ehtojen mukaan. Papunetin kuvapankin (Kehitysvammaliitto ry) kuvia ja Sanoista käsin -videoita (Diakonia-ammattikorkeakoulu) käytetään luvalla, joka on annettu vain tälle sovellukselle. Niitä ei lisensoida eteenpäin, joten niiden käyttöön tarvitaan oma lupa aineiston omistajalta. Mukana olevalla qrcode-generator-kirjastolla (MIT) ja fonteilla (SIL Open Font License) on omat lisenssinsä.
 
-Kuvat, viittomakuvat ja videot **eivät** kuulu tämän lisenssin piiriin, vaan niillä on omat ehtonsa: ARASAAC, Suomen Signbank ja Suvi CC BY-NC-SA 4.0. Papunetin kuvapankin ja Sanoista käsin -aineistoja käytetään luvalla, joka on annettu vain tälle sovellukselle eikä siirry muille versioille. Mukana olevalla qrcode-generator-kirjastolla (MIT) ja fonteilla (SIL Open Font License) on omat lisenssinsä.
+The picture and video files in this repository are not covered by the PolyForm Strict licence. ARASAAC pictures (Sergio Palao, Government of Aragon), Finnish Signbank videos and Suvi videos (Finnish Association of the Deaf) are licensed under CC BY-NC-SA 4.0 and may be used under its terms. Papunet image bank pictures (Kehitysvammaliitto ry) and Sanoista käsin videos (Diaconia University of Applied Sciences) are used with permission granted to this app only. They are not licensed onward: using them needs your own permission from their owners. The bundled qrcode-generator library (MIT) and the fonts (SIL Open Font License) keep their own licences.
