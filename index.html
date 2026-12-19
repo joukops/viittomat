@@ -541,7 +541,7 @@ label.setrow[hidden],#set-resetorder[hidden]{display:none!important}
 <div class="modal" id="settings" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="set-h">
   <button class="close" id="set-close" aria-label="Sulje">×</button>
   <button class="updnow" id="set-update" type="button" aria-label="Päivitä nyt">↻ Päivitä nyt</button>
-  <h2 id="set-h">Asetukset <span class="appver" style="font-size:15px;font-weight:600;color:var(--soft);margin-left:8px;white-space:nowrap">Versio v278 · 20.12.2026</span></h2>
+  <h2 id="set-h">Asetukset <span class="appver" style="font-size:15px;font-weight:600;color:var(--soft);margin-left:8px;white-space:nowrap">Versio v279 · 20.12.2026</span></h2>
   <div id="set-langbox" data-notr style="margin:0 0 10px"><div class="stylesw" id="set-lang" role="group" aria-label="Kieli / Språk / Language"><button data-lang="fi" lang="fi"><svg class="flag" viewBox="0 0 18 11" aria-hidden="true"><rect width="18" height="11" fill="#fff"/><rect x="5" width="3" height="11" fill="#002f6c"/><rect y="4" width="18" height="3" fill="#002f6c"/></svg>Suomi</button><button data-lang="sv" lang="sv"><svg class="flag" viewBox="0 0 16 10" aria-hidden="true"><rect width="16" height="10" fill="#006aa7"/><rect x="5" width="2" height="10" fill="#fecc00"/><rect y="4" width="16" height="2" fill="#fecc00"/></svg>Svenska</button><button data-lang="en" lang="en"><svg class="flag" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="ukc"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#ukc)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg>English</button></div><p id="set-langhint" lang="sv">Finlandssvenska tecken (FinSSL)</p></div>
   <p class="inforow" style="margin:0 0 6px"><button class="vh" id="set-infobtn" aria-expanded="false" aria-controls="set-info" aria-label="Tietoa sovelluksesta" style="font-size:17px;padding:9px 18px">ⓘ Tietoa sovelluksesta</button><button class="vh" id="set-voicebtn" aria-expanded="false" aria-controls="set-voice" aria-label="Ääniohjaus" style="font-size:17px;padding:9px 18px">🎙 Ääniohjaus</button></p>
   <div class="setinfo" id="set-voice" hidden></div>
@@ -4560,6 +4560,14 @@ function syncSheets(db){
   document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.sbox, .tabs, .statbtn, #skiplink')) show(); });
   new MutationObserver(() => { if (!document.body.classList.contains('sbot')) set(false); }).observe(document.body, {attributes: true, attributeFilter: ['class']});
 })();
+/*motiondebug*/ // temporary (owner 12-19): ?debug=1 shows why animations may be off on a device
+if (/[?&]debug=1\b/.test(location.search)) addEventListener('load', () => { const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:999;background:#111;color:#fff;font:14px/1.4 monospace;padding:10px;border-radius:10px;white-space:pre-wrap';
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, t = document.querySelector('nav.tabs'), tr = t ? getComputedStyle(t).transition : '-';
+  const sq = '<span id="dbgsq" style="display:inline-block;width:18px;height:18px;background:#fa8072;vertical-align:middle;transition:transform 1s linear"></span>';
+  d.innerHTML = 'Vähennä liikettä (prefers-reduced-motion): ' + (rm ? '<b style="color:#ff8a7a">PÄÄLLÄ</b>' : '<b style="color:#7fd28f">pois</b>') + '\nPalkin siirtymä: ' + tr + '\nTestineliö (liukuu 1 s): ' + sq + '\n' + navigator.userAgent + '\n<button style="margin-top:6px;padding:6px 12px">Sulje</button>';
+  d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d);
+  setTimeout(() => { const q = document.getElementById('dbgsq'); if (q) q.style.transform = 'translateX(200px)'; }, 400); });
 /*barpos*/ // tab bar top/bottom and A-Ö letters top/bottom (owner 2026-12-17)
 function letMode(){ let v = null; try { v = localStorage.getItem('vk-letbot'); } catch(e) {} return v === '0' ? 'top' : v === 'off' ? 'off' : 'bot'; } // owner 12-18 20:56: 'off' = A-Ö bar hidden
 function letBot(){ return letMode() === 'bot'; } // owner 12-18: bottom is the default, '0' = top
@@ -5287,7 +5295,7 @@ document.addEventListener('ended', e => { const v = e.target; if (!(v instanceof
   addEventListener('vk-prefs', apply); apply();
 })();
 </script>
-<div class="vtag" aria-hidden="true">v278 · 20.12.2026</div>
+<div class="vtag" aria-hidden="true">v279 · 20.12.2026</div>
 <script>/*goatcounter*/(() => {
   const GCTEXT = "Sovellus laskee käyttöä GoatCounter-palvelulla ilman evästeitä ja tunnistamatta käyttäjiä. Tilastoihin tallentuu vain: sivun avaukset, katsotut sanat, haut joihin ei löytynyt sanaa, käytetty osio (Teemat, Sanakirja, Muistipeli), kieli, onko sovellus asennettu sekä selain, laitetyyppi ja maa. IP-osoitetta ei tallenneta. Tilastoinnin voi kytkeä pois Asetuksista.";
   const addPriv = () => { const box = document.getElementById('set-infotext'); if (!box || box.querySelector('.gcpriv') || /GoatCounter/.test(box.textContent)) return;
