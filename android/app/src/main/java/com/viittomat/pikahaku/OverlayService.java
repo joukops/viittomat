@@ -27,6 +27,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -57,6 +60,7 @@ public class OverlayService extends Service {
     private MediaPlayer mp;
     private Surface surface;
     private String pending;
+    private WebView web;  // Suvi (Vimeo) and SignWiki (YouTube) players, page origin viittomat.com like on the site
     private FrameLayout vbox;
     private Button mic, open, prev, next;
     private SpeechRecognizer sr;
@@ -214,6 +218,27 @@ public class OverlayService extends Service {
         } catch (Exception e) { count.setText("Videota ei voitu näyttää"); }
     }
 
+    private void embed(String url) {
+        release(); pending = null; video.setVisibility(View.INVISIBLE);
+        crop = 0f;
+        LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams) vbox.getLayoutParams(); bl.height = boxW * 9 / 16; vbox.setLayoutParams(bl);
+        if (web == null) {
+            web = new WebView(this);
+            WebSettings ws = web.getSettings();
+            ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setMediaPlaybackRequiresUserGesture(false);
+            web.setBackgroundColor(Color.BLACK);
+            web.setWebViewClient(new WebViewClient());
+            vbox.addView(web, 1, new FrameLayout.LayoutParams(-1, -1));  // under the swipe layer
+        }
+        web.setVisibility(View.VISIBLE);
+        String src = url.replace("&", "&amp;").replace("\"", "&quot;");
+        web.loadDataWithBaseURL(SITE, "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>"
+                + "<body style=\"margin:0;background:#000;overflow:hidden\"><iframe src=\"" + src + "\" style=\"border:0;width:100vw;height:100vh;display:block\" "
+                + "allow=\"autoplay; encrypted-media; picture-in-picture\" allowfullscreen></iframe></body></html>", "text/html", "UTF-8", null);
+    }
+
+    private void hideWeb() { if (web != null) { web.loadUrl("about:blank"); web.setVisibility(View.GONE); } }
+
     private void release() { if (mp != null) { try { mp.release(); } catch (Exception ignored) {} mp = null; } }
 
     private void drag(View v) {
@@ -294,7 +319,7 @@ public class OverlayService extends Service {
         open.setEnabled(e != null); open.setAlpha(e != null ? 1f : .4f);
         vbox.setVisibility(has || e == null ? View.VISIBLE : View.GONE);
         if (!has) {
-            release(); pending = null; video.setVisibility(View.INVISIBLE);
+            release(); hideWeb(); pending = null; video.setVisibility(View.INVISIBLE);
             count.setText(""); mean.setText(""); credit.setText("");
             if (e != null) say(e.label + ": ei videota. Avaa sana, niin näet lisää.");
             prev.setVisibility(View.INVISIBLE); next.setVisibility(View.INVISIBLE);
@@ -314,7 +339,7 @@ public class OverlayService extends Service {
         crop = v.credit.toLowerCase().contains("signbank") ? 0f : CROP;
         int n = cur.vids.size();
         video.setVisibility(View.VISIBLE);
-        start(SITE + v.src);
+        if (v.embed != null) embed(v.embed); else { hideWeb(); start(SITE + v.src); }
         count.setText(n > 1 ? (vi + 1) + " / " + n + "  ·  pyyhkäise" : "");
         prev.setVisibility(n > 1 ? View.VISIBLE : View.INVISIBLE); next.setVisibility(n > 1 ? View.VISIBLE : View.INVISIBLE);
         mean.setText(v.meaning.isEmpty() ? cur.label : v.meaning);
@@ -332,7 +357,7 @@ public class OverlayService extends Service {
 
     @Override public void onDestroy() {
         if (sr != null) { sr.destroy(); sr = null; }
-        if (frame != null) { try { release(); wm.removeView(frame); } catch (Exception ignored) {} frame = null; root = null; }
+        if (frame != null) { try { release(); if (web != null) web.destroy(); wm.removeView(frame); } catch (Exception ignored) {} frame = null; root = null; }
         super.onDestroy();
     }
 }

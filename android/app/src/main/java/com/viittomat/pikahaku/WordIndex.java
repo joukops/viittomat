@@ -21,7 +21,7 @@ import java.util.Map;
 
 /** Word list from viittomat.com/pikahaku.json (copy in the app for the first start; refreshed in the background each time). */
 final class WordIndex {
-    static final class Vid { String src, meaning, credit; }
+    static final class Vid { String src, embed, meaning, credit; }  // src = mp4 on viittomat.com, embed = Suvi (Vimeo) / SignWiki (YouTube) player URL
     static final class Entry { String word, label; final List<Vid> vids = new ArrayList<>(); }
 
     private static volatile Map<String, Entry> words = new HashMap<>();
@@ -66,7 +66,7 @@ final class WordIndex {
             JSONArray vs = x.optJSONArray("vs");
             if (vs != null) for (int j = 0; j < vs.length(); j++) {
                 JSONObject y = vs.getJSONObject(j); Vid v = new Vid();
-                v.src = y.getString("v"); v.meaning = y.optString("m", ""); v.credit = y.optString("c", ""); e.vids.add(v);
+                v.src = y.has("v") ? y.getString("v") : null; v.embed = y.has("e") ? y.getString("e") : null; if (v.src == null && v.embed == null) continue; v.meaning = y.optString("m", ""); v.credit = y.optString("c", ""); e.vids.add(v);
             }
             w.put(norm(e.word), e);
         }
