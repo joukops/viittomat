@@ -53,7 +53,10 @@ public class OverlayService extends Service {
     private SpeechRecognizer sr;
     private boolean listening;
     private WordIndex.Entry cur;
-    private int vi;
+    private int vi, boxW;
+    private float crop;
+    /** Same side crop as the word page in the app (default 10 % each side); Signbank videos (two camera angles) are never cropped. */
+    private static final float CROP = 0.1f;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -133,7 +136,8 @@ public class OverlayService extends Service {
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-1, (w - dp(16)) * 9 / 16);
         vlp.topMargin = dp(4);
         root.addView(vbox, vlp);
-        video.setOnPreparedListener(mp -> { mp.setLooping(true); mp.setVolume(0f, 0f); video.start(); });
+        boxW = w - dp(16);
+        video.setOnPreparedListener(mp -> { mp.setLooping(true); mp.setVolume(0f, 0f); fit(mp.getVideoWidth(), mp.getVideoHeight()); video.start(); });
         video.setOnErrorListener((mp, a, b) -> { count.setText("Videota ei voitu näyttää"); return true; });
 
         // ‹ 1 / 3 ›  + meaning and credit
@@ -168,6 +172,18 @@ public class OverlayService extends Service {
         lp.y = dp(48);
         wm.addView(root, lp);
         showWord(null, null);
+    }
+
+    /** Box shows the video minus the cropped sides: the VideoView is wider than the box, centred, and the box clips it. */
+    private void fit(int vw, int vh) {
+        if (vw <= 0 || vh <= 0) return;
+        float shown = vw * (1 - 2 * crop);
+        int bh = Math.round(boxW * vh / shown), max = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+        int innerW = Math.round(boxW / (1 - 2 * crop));
+        if (bh > max) { innerW = Math.round(innerW * (float) max / bh); bh = max; }
+        LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams) vbox.getLayoutParams(); bl.height = bh; vbox.setLayoutParams(bl);
+        FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(innerW, Math.round(innerW * (float) vh / vw), Gravity.CENTER);
+        video.setLayoutParams(fl);
     }
 
     private void drag(View v) {
@@ -263,6 +279,7 @@ public class OverlayService extends Service {
 
     private void play() {
         WordIndex.Vid v = cur.vids.get(vi);
+        crop = v.credit.toLowerCase().contains("signbank") ? 0f : CROP;
         int n = cur.vids.size();
         video.setVisibility(View.VISIBLE);
         video.setVideoURI(Uri.parse(SITE + v.src));
