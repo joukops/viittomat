@@ -46,6 +46,7 @@ public class OverlayService extends Service {
     private WindowManager wm;
     private WindowManager.LayoutParams lp;
     private LinearLayout root;
+    private FrameLayout frame;
     private TextView title, status, count, mean;
     private VideoView video;
     private FrameLayout vbox;
@@ -99,8 +100,11 @@ public class OverlayService extends Service {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(8), dp(6), dp(8), dp(10));
-        root.setBackground(round(Color.WHITE, 22));
-        root.setElevation(dp(12));
+        GradientDrawable card = round(Color.WHITE, 22); card.setStroke(Math.max(1, dp(1)), 0x241d2140);  // thin, quiet frame
+        root.setBackground(card);
+        root.setElevation(dp(10));
+        frame = new FrameLayout(this); frame.setPadding(dp(10), dp(6), dp(10), dp(16)); frame.setClipToPadding(false);
+        frame.addView(root, new FrameLayout.LayoutParams(-1, -2));
 
         // header: word (or status) + close; drag it to move the window
         LinearLayout head = new LinearLayout(this);
@@ -164,13 +168,13 @@ public class OverlayService extends Service {
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2); rlp.topMargin = dp(10);
         root.addView(row, rlp);
 
-        lp = new WindowManager.LayoutParams(w, WindowManager.LayoutParams.WRAP_CONTENT,
+        lp = new WindowManager.LayoutParams(w + dp(20), WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lp.y = dp(48);
-        wm.addView(root, lp);
+        wm.addView(frame, lp);
         showWord(null, null);
     }
 
@@ -192,7 +196,7 @@ public class OverlayService extends Service {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: s[0] = e.getRawX(); s[1] = e.getRawY(); s[2] = lp.x; s[3] = lp.y; return true;
                 case MotionEvent.ACTION_MOVE: lp.x = (int) (s[2] + e.getRawX() - s[0]); lp.y = (int) Math.max(0, s[3] + e.getRawY() - s[1]);
-                    wm.updateViewLayout(root, lp); return true;
+                    wm.updateViewLayout(frame, lp); return true;
             }
             return false;
         });
@@ -299,7 +303,7 @@ public class OverlayService extends Service {
 
     @Override public void onDestroy() {
         if (sr != null) { sr.destroy(); sr = null; }
-        if (root != null) { try { video.stopPlayback(); wm.removeView(root); } catch (Exception ignored) {} root = null; }
+        if (frame != null) { try { video.stopPlayback(); wm.removeView(frame); } catch (Exception ignored) {} frame = null; root = null; }
         super.onDestroy();
     }
 }
