@@ -11,7 +11,8 @@
     </queries>
 
     <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher"
-        android:allowBackup="false" android:supportsRtl="true" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        android:allowBackup="false" android:supportsRtl="true"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <!-- Full app: opens https://viittomat.com in Chrome without the address bar (needs assetlinks.json on the site). -->
@@ -37,6 +38,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="viittomat.com" />
             </intent-filter>
+        </activity>
+
+        <!-- Required by the TWA library: LauncherActivity enables this component and adds a "site settings" shortcut.
+             Version 1 crashed on start because it was missing (setComponentEnabledSetting on an unknown component). -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://viittomat.com/" />
         </activity>
 
         <!-- Pikahaku: small floating card over the Home screen (from the widget or the icon's long-press shortcuts). -->
