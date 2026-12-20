@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Viittomat</string>
+    <string name="widget_name">Viittomat Pikahaku</string>
+    <string name="widget_desc">Hae viittomaa puhumalla tai kirjoittamalla suoraan kotinäytöltä</string>
+    <string name="widget_hint">Hae viittomaa…</string>
+    <string name="widget_mic">Hae puhumalla</string>
+    <string name="sc_mic">Puhehaku</string>
+    <string name="sc_mic_long">Hae viittomaa puhumalla</string>
+    <string name="sc_type">Kirjoita sana</string>
+    <string name="sc_type_long">Hae viittomaa kirjoittamalla</string>
+    <!-- lets viittomat.com trust this app (TWA) and see that it is installed (getInstalledRelatedApps) -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://viittomat.com\"}}]</string>
+</resources>

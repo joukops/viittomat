@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Viittomat for Google Play: the full app (viittomat.com as a Trusted Web Activity) + Pikahaku widget.
+     No SYSTEM_ALERT_WINDOW and no foreground service: Pikahaku is a floating activity window, so the mic works
+     while it is on screen and nothing runs in the background. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
+    </queries>
+
+    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+        android:allowBackup="false" android:supportsRtl="true" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+
+        <!-- Full app: opens https://viittomat.com in Chrome without the address bar (needs assetlinks.json on the site). -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true"
+            android:label="@string/app_name" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:alwaysRetainTaskState="true">
+            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://viittomat.com/?src=app" />
+            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/brand_bg" />
+            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/brand_bg" />
+            <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
+            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/brand_bg" />
+            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300" />
+            <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="com.viittomat.app.fileprovider" />
+            <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
+            <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="any" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="viittomat.com" />
+            </intent-filter>
+        </activity>
+
+        <!-- Pikahaku: small floating card over the Home screen (from the widget or the icon's long-press shortcuts). -->
+        <activity android:name=".QuickActivity" android:exported="false" android:theme="@style/Quick"
+            android:excludeFromRecents="true" android:taskAffinity="com.viittomat.app.quick" android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize|stateHidden" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+
+        <receiver android:name=".SearchWidget" android:exported="true" android:label="@string/widget_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+        </receiver>
+
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="com.viittomat.app.fileprovider"
+            android:grantUriPermissions="true" android:exported="false">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths" />
+        </provider>
+    </application>
+</manifest>

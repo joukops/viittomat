@@ -1,0 +1,26 @@
+name: Android Viittomat app
+on:
+  push:
+    branches: [claude/project-thread-mh9sxr]
+    paths: ['android-app/**', '.github/workflows/android-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Build unsigned APK (sideload tests) and AAB (Google Play)
+        run: gradle -p android-app assembleRelease bundleRelease lintRelease --no-daemon
+      - name: Upload as a draft release (signed outside CI, the key never leaves the project folder)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android-app/app/build/outputs/apk/release/app-release-unsigned.apk viittomat-unsigned.apk
+          cp android-app/app/build/outputs/bundle/release/app-release.aab viittomat-unsigned.aab
+          cp android-app/app/build/reports/lint-results-release.html lint.html || true
+          gh release create "viittomat-app-build-${{ github.run_number }}" viittomat-unsigned.apk viittomat-unsigned.aab lint.html --draft --target "$GITHUB_SHA" --title "Viittomat app build ${{ github.run_number }}" --notes "Unsigned build from ${GITHUB_SHA}"

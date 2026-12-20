@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the Viittomat icon: Pikahaku by voice or by typing. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="puhe" android:enabled="true" android:icon="@drawable/sc_mic"
+        android:shortcutShortLabel="@string/sc_mic" android:shortcutLongLabel="@string/sc_mic_long">
+        <intent android:action="com.viittomat.app.MIC" android:targetPackage="com.viittomat.app" android:targetClass="com.viittomat.app.QuickActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="kirjoita" android:enabled="true" android:icon="@drawable/sc_search"
+        android:shortcutShortLabel="@string/sc_type" android:shortcutLongLabel="@string/sc_type_long">
+        <intent android:action="com.viittomat.app.TYPE" android:targetPackage="com.viittomat.app" android:targetClass="com.viittomat.app.QuickActivity" />
+    </shortcut>
+</shortcuts>

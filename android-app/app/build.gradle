@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.viittomat.app'
+    // Google Play: new apps and updates must target API 36 from 31.8.2026
+    compileSdk 36
+    defaultConfig {
+        // Permanent once on Google Play. Not the same app as the old sideloaded com.viittomat.pikahaku.
+        applicationId 'com.viittomat.app'
+        minSdk 26
+        targetSdk 36
+        // EVERY RELEASE: bump versionCode + versionName + BUILD_DATE
+        versionCode 1
+        versionName '1'
+        buildConfigField 'String', 'BUILD_DATE', '"20.12.2026"'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes { release { minifyEnabled false } }
+    lint { abortOnError false; checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    // Trusted Web Activity (viittomat.com full screen in Chrome, no address bar once Digital Asset Links match)
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
