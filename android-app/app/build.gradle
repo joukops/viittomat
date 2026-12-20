@@ -20,5 +20,5 @@ android {
 }
 dependencies {
     // Trusted Web Activity (viittomat.com full screen in Chrome, no address bar once Digital Asset Links match)
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
 }
