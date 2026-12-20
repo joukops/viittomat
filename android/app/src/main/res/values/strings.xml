@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Viittomat Pikahaku</string>
+    <!-- short name under the Home screen icon (Jouko 12-20: the full name did not fit) -->
+    <string name="launcher_name">Pikahaku</string>
     <!-- lets viittomat.com see that Pikahaku is installed (navigator.getInstalledRelatedApps) -->
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://viittomat.com\"}}]</string>
 </resources>
