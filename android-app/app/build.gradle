@@ -9,8 +9,8 @@ android {
         minSdk 26
         targetSdk 36
         // EVERY RELEASE: bump versionCode + versionName + BUILD_DATE
-        versionCode 2
-        versionName '2'
+        versionCode 3
+        versionName '3'
         buildConfigField 'String', 'BUILD_DATE', '"20.12.2026"'
     }
     buildFeatures { buildConfig true }
