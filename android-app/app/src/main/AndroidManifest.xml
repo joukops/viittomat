@@ -16,7 +16,7 @@
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <!-- Full app: opens https://viittomat.com in Chrome without the address bar (needs assetlinks.json on the site). -->
-        <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true"
+        <activity android:name=".AppLauncher" android:exported="true"
             android:label="@string/app_name" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:alwaysRetainTaskState="true">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://viittomat.com/?src=app" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/brand_bg" />
@@ -50,6 +50,15 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://viittomat.com/" />
         </activity>
+
+        <!-- Own "Pikahaku" icon (Jouko 23.12.): Samsung's side key double press can open any app icon, so Pikahaku gets one. -->
+        <activity-alias android:name=".PikahakuIcon" android:targetActivity=".QuickActivity" android:exported="true"
+            android:label="@string/quick_name" android:icon="@mipmap/ic_pikahaku">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Pikahaku: small floating card over the Home screen (from the widget or the icon's long-press shortcuts). -->
         <activity android:name=".QuickActivity" android:exported="false" android:theme="@style/Quick"

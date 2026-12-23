@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Viittomat</string>
+    <string name="quick_name">Pikahaku</string>
     <string name="widget_name">Viittomat Pikahaku</string>
     <string name="widget_desc">Hae viittomaa puhumalla tai kirjoittamalla suoraan kotinäytöltä</string>
     <string name="widget_hint">Hae viittomaa…</string>

@@ -42,9 +42,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.google.androidbrowserhelper.trusted.LauncherActivity;
 
-import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -436,25 +434,15 @@ public class QuickActivity extends Activity {
 
     private void release() { if (mp != null) { try { mp.release(); } catch (Exception ignored) {} mp = null; } }
 
-    /** Words found here wait for the next "Avaa sana", which hands them to the app's Katsotut sanat. */
-    private void remember(String w) {
-        android.content.SharedPreferences sp = getSharedPreferences("pikahaku", MODE_PRIVATE);
-        ArrayList<String> l = new ArrayList<>(java.util.Arrays.asList(sp.getString("seen", "").split("\\|")));
-        l.remove(""); l.remove(w); l.add(w);
-        while (l.size() > 100) l.remove(0);
-        sp.edit().putString("seen", TextUtils.join("|", l)).apply();
-    }
+    private void remember(String w) { Handover.seen(this, w); }
 
-    /** Opens the word in the full app (the Trusted Web Activity), not in a separate browser tab. */
+    /** Opens the word in the full app (the Trusted Web Activity), not in a separate browser tab; waiting words go along. */
     private void openWord() {
         if (cur == null) return;
-        String u = SITE;
-        try { u = SITE + "?sana=" + URLEncoder.encode(cur.word, "UTF-8") + "&from=pikahaku&src=app&av=" + BuildConfig.VERSION_CODE;
-            String seen = getSharedPreferences("pikahaku", MODE_PRIVATE).getString("seen", "");
-            if (!seen.isEmpty()) u += "&seen=" + URLEncoder.encode(seen, "UTF-8"); } catch (Exception ignored) {}
-        startActivity(new Intent(this, LauncherActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(u))
+        Uri u = Uri.parse(SITE).buildUpon().appendQueryParameter("sana", cur.word).appendQueryParameter("from", "pikahaku")
+                .appendQueryParameter("src", "app").appendQueryParameter("av", String.valueOf(BuildConfig.VERSION_CODE)).build();
+        startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(Handover.attach(this, u))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        getSharedPreferences("pikahaku", MODE_PRIVATE).edit().remove("seen").apply();
         finish();
     }
 
