@@ -27,8 +27,10 @@
             <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="com.viittomat.app.fileprovider" />
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
             <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="any" />
-            <!-- Jouko 20.12.: hide the phone's status + navigation bars while the app is open; a swipe from the edge shows them for a moment -->
-            <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="sticky-immersive" />
+            <!-- Version 3 (20.12.) hid the status + navigation bars with DISPLAY_MODE "sticky-immersive". Jouko 23.12. turned it
+                 off for now (Chrome's "how to exit full screen" hint kept popping up, bars came back after video fullscreen).
+                 He wants the status bar hidden again later: re-add this line inside LauncherActivity:
+                 meta-data name="android.support.customtabs.trusted.DISPLAY_MODE" value="sticky-immersive" -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
