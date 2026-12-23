@@ -203,7 +203,7 @@ public class QuickActivity extends Activity {
 
         // bottom: Avaa sana · small text field · Kuuntele (right); mirrored for left-handed
         bottom = new LinearLayout(this); bottom.setGravity(Gravity.CENTER_VERTICAL);
-        open = button("Avaa sana", 0xff6b7079, Color.WHITE, 15);
+        open = button("Avaa sana", 0xff6b7079, Color.WHITE, 14); open.setSingleLine(true);
         open.setOnClickListener(v -> openWord());
         field = new EditText(this);
         field.setHint("Kirjoita");
@@ -223,10 +223,10 @@ public class QuickActivity extends Activity {
             public void afterTextChanged(Editable s) { suggest(s.toString()); }
         });
         field.setOnFocusChangeListener((v, f) -> setTyping(f));
-        mic = button("🎤 Kuuntele", ACC, Color.WHITE, 17); mic.setPadding(dp(14), 0, dp(14), 0);
+        mic = button("🎤 Kuuntele", ACC, Color.WHITE, 16); mic.setSingleLine(true); mic.setPadding(dp(12), 0, dp(12), 0);
         mic.setOnClickListener(v -> { if (listening) stopListening(); else { hideKeyboard(); listen(); } });
         // search button: opens the text field and the keyboard with one tap (Jouko 24.12.)
-        find = new ImageButton(this); find.setImageResource(R.drawable.ic_search_ink); find.setBackground(round(FIELD, 24));
+        find = new ImageButton(this); find.setImageResource(R.drawable.ic_search_ink); find.setBackground(round(FIELD, 22));
         find.setScaleType(ImageView.ScaleType.CENTER); find.setContentDescription("Kirjoita sana");
         find.setOnClickListener(v -> startTyping());
         spacer = new View(this);
@@ -234,14 +234,14 @@ public class QuickActivity extends Activity {
         x.setOnClickListener(v -> finish());
         field.setVisibility(View.GONE);
         bottom.addView(open, new LinearLayout.LayoutParams(-2, dp(44)));
-        LinearLayout.LayoutParams fdl = new LinearLayout.LayoutParams(dp(48), dp(48)); fdl.setMarginStart(dp(6));
+        LinearLayout.LayoutParams fdl = new LinearLayout.LayoutParams(dp(44), dp(44)); fdl.setMarginStart(dp(6));
         bottom.addView(find, fdl);
         bottom.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(0, dp(44), 1); fl.setMarginEnd(dp(6));
         bottom.addView(field, fl);
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, dp(52)); ml.setMarginStart(dp(6));
         bottom.addView(mic, ml);
-        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(dp(40), dp(40)); xl.setMarginStart(dp(16));  // clear gap: no closing by mistake
+        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(dp(36), dp(36)); xl.setMarginStart(dp(12));  // clear gap: no closing by mistake
         bottom.addView(x, xl);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
         card.addView(bottom, bl);
@@ -300,7 +300,7 @@ public class QuickActivity extends Activity {
         spacer.setVisibility(on ? View.GONE : View.VISIBLE);
         field.setVisibility(on ? View.VISIBLE : View.GONE);
         mic.setText(on ? "🎤" : listening ? "🎤 Kuuntelen" : "🎤 Kuuntele");
-        mic.setPadding(on ? dp(12) : dp(14), 0, on ? dp(12) : dp(14), 0);
+        mic.setPadding(dp(12), 0, dp(12), 0);
         field.setHint("Kirjoita sana…");
         if (!on) chipScroll.setVisibility(View.GONE);
         sizeList();
