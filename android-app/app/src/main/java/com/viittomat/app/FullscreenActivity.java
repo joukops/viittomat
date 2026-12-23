@@ -2,7 +2,6 @@ package com.viittomat.app;
 
 import android.app.Activity;
 import android.graphics.Color;
-import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
@@ -30,6 +29,9 @@ import android.widget.TextView;
  */
 public class FullscreenActivity extends Activity {
     private String[] src, emb, mean, cred;
+    private boolean[] d2;
+    private android.content.SharedPreferences prefs;
+    private Button angle;
     private int i;
     private FrameLayout root;
     private TextureView tv;
@@ -45,17 +47,19 @@ public class FullscreenActivity extends Activity {
         super.onCreate(b);
         src = getIntent().getStringArrayExtra("src"); emb = getIntent().getStringArrayExtra("emb");
         mean = getIntent().getStringArrayExtra("mean"); cred = getIntent().getStringArrayExtra("cred");
+        d2 = getIntent().getBooleanArrayExtra("d2"); if (d2 == null) d2 = new boolean[src == null ? 0 : src.length];
+        prefs = getSharedPreferences("pikahaku", MODE_PRIVATE);
         i = b != null ? b.getInt("i") : getIntent().getIntExtra("i", 0);
         if (src == null || src.length == 0) { finish(); return; }
         root = new FrameLayout(this); root.setBackgroundColor(Color.BLACK);
         tv = new TextureView(this);
         tv.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w, int h) { surface = new Surface(st); show(); }
-            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w, int h) { fit(); }
+            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w, int h) {}
             @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { release(); if (surface != null) surface.release(); surface = null; return true; }
             @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {}
         });
-        root.addView(tv, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(tv, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         View touch = new View(this);
         GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
@@ -76,6 +80,13 @@ public class FullscreenActivity extends Activity {
         x.setOnClickListener(v -> finish());
         FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END); xl.setMargins(0, dp(16), dp(16), 0);
         root.addView(x, xl);
+        // angle button for Signbank two-angle clips (portrait only; landscape shows the whole clip, like the app)
+        angle = new Button(this); angle.setAllCaps(false); angle.setTextColor(Color.WHITE); angle.setTextSize(14);
+        GradientDrawable ag = new GradientDrawable(); ag.setColor(0x8c000000); ag.setCornerRadius(dp(18)); angle.setBackground(ag); angle.setStateListAnimator(null);
+        angle.setPadding(dp(14), 0, dp(14), 0); angle.setMinWidth(0); angle.setMinimumWidth(0); angle.setMinHeight(0); angle.setMinimumHeight(0);
+        angle.setOnClickListener(v -> { prefs.edit().putInt("sbview", (prefs.getInt("sbview", 0) + 1) % 3).apply(); fit(); });
+        FrameLayout.LayoutParams al = new FrameLayout.LayoutParams(-2, dp(40), Gravity.TOP | Gravity.START); al.setMargins(dp(16), dp(20), 0, 0);
+        root.addView(angle, al);
         setContentView(root);
         hideBars();
     }
@@ -98,8 +109,10 @@ public class FullscreenActivity extends Activity {
 
     private void show() {
         release();
+        vw = vh = 0;
         if (web != null) { root.removeView(web); web.destroy(); web = null; }
         label.setText(mean[i] + (cred[i] == null || cred[i].isEmpty() ? "" : "  ·  " + cred[i]) + (src.length > 1 ? "\n" + (i + 1) + " / " + src.length + "  ·  pyyhkäise" : ""));
+        fit();
         if (emb[i] != null) {
             web = new WebView(this);
             WebSettings ws = web.getSettings();
@@ -124,15 +137,16 @@ public class FullscreenActivity extends Activity {
 
     /** Whole video in view (letterbox), the same side crop as the card except Signbank. */
     private void fit() {
-        int W = tv.getWidth(), H = tv.getHeight();
-        if (vw <= 0 || vh <= 0 || W == 0 || H == 0) return;
+        boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        boolean two = d2[i] && emb[i] == null;
+        angle.setVisibility(two && !land ? View.VISIBLE : View.GONE);
+        int view = land ? 2 : prefs.getInt("sbview", 0);
+        angle.setText(QuickActivity.ANGLE[view]);
         float crop = cred[i] != null && cred[i].toLowerCase().contains("signbank") ? 0f : QuickActivity.CROP;
-        float shownW = vw * (1 - 2 * crop);
-        float s = Math.min(W / shownW, H / (float) vh);           // scale so the cropped picture fits
-        float sx = vw * s / W, sy = vh * s / H;
-        Matrix m = new Matrix(); m.setScale(sx, sy, W / 2f, H / 2f);
-        tv.setTransform(m);
+        if (QuickActivity.fitView(tv, QuickActivity.region(two, crop, view), vw, vh, root.getWidth(), root.getHeight()) == null && vw > 0) root.post(this::fit);
     }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); root.post(this::fit); }
 
     private void release() { if (mp != null) { try { mp.release(); } catch (Exception ignored) {} mp = null; } }
 

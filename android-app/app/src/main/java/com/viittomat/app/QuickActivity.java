@@ -29,6 +29,7 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebSettings;
@@ -38,6 +39,8 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -51,7 +54,7 @@ import java.util.List;
  * An ordinary (transparent) activity window: no "draw over other apps" permission and no foreground service.
  *
  * Version 5 (Jouko 23.12.): the card keeps its look, plus
- *  - Listalle: bookmarks the word; it goes to the app's active list the next time the app opens (Handover),
+ *  - bookmark (top corner): bookmarks the word; it goes to the app's active list the next time the app opens (Handover),
  *  - all the word's videos in a vertical list; the one most in view plays (one at a time), the next one peeks in,
  *    the corner button opens full screen,
  *  - a small text field on the bottom row between Avaa sana and Kuuntele (widens while typing),
@@ -69,13 +72,19 @@ public class QuickActivity extends Activity {
         WordIndex.Vid v; int idx; float crop;
         LinearLayout root; FrameLayout box; TextureView tv; Surface surface; TextView play; WebView web;
         int vw, vh;
+        Button angle;
     }
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private boolean lefty;
+    /** Signbank two-angle clips: 0 = front view (default, like the app), 1 = side view, 2 = both. */
+    static final String[] ANGLE = {"Etukuva", "Sivukuva", "Molemmat"};
+    private int sbview;
     private LinearLayout card, top, bottom;
-    private Button mark, open, mic, swap;
+    private Button open, mic, swap;
+    private ImageButton mark, find;
+    private View spacer;
     private EditText field;
     private LinearLayout chips;
     private HorizontalScrollView chipScroll;
@@ -94,6 +103,7 @@ public class QuickActivity extends Activity {
         super.onCreate(b);
         prefs = getSharedPreferences("pikahaku", MODE_PRIVATE);
         lefty = prefs.getBoolean("lefty", false);
+        sbview = prefs.getInt("sbview", 0);
         WordIndex.load(this);  // cached list now, fresh list from viittomat.com in the background
         build();
         handle(getIntent());
@@ -102,7 +112,7 @@ public class QuickActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
 
     private void handle(Intent i) {
-        if (i != null && TYPE.equals(i.getAction())) { stopListening(); field.requestFocus(); showKeyboard(); }
+        if (i != null && TYPE.equals(i.getAction())) startTyping();
         else { hideKeyboard(); listen(); }
     }
 
@@ -114,6 +124,8 @@ public class QuickActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         keepOpen = false;
+        int sv = prefs.getInt("sbview", 0);  // the angle may have been changed in full screen
+        if (sv != sbview) { sbview = (sv + 2) % 3; nextAngle(); }
         if (mp != null && !listening) try { mp.start(); } catch (Exception ignored) {}
     }
 
@@ -156,22 +168,18 @@ public class QuickActivity extends Activity {
         clp.topMargin = dp(28);
         screen.addView(card, clp);
 
-        // top row: Listalle (left) · ⇄ · × (right); mirrored for left-handed
+        // top row: ⇄ (left) · bookmark (right corner); mirrored for left-handed
         top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
-        mark = button("Listalle", Color.WHITE, INK, 14); mark.setTypeface(null, Typeface.NORMAL);
-        mark.setPadding(dp(12), 0, dp(12), 0);
+        mark = new ImageButton(this); mark.setImageResource(R.drawable.ic_bookmark); mark.setBackground(null);
+        mark.setScaleType(ImageView.ScaleType.CENTER); mark.setContentDescription("Lisää listalle");
         mark.setOnClickListener(v -> toggleMark());
         View gap = new View(this);
         swap = button("⇄", 0x00000000, SOFT, 18); swap.setContentDescription("Vaihda kätisyys"); swap.setPadding(0, 0, 0, 0);
         swap.setOnClickListener(v -> { lefty = !lefty; prefs.edit().putBoolean("lefty", lefty).apply(); applyHand();
             Toast.makeText(this, lefty ? "Vasenkätinen asettelu" : "Oikeakätinen asettelu", Toast.LENGTH_SHORT).show(); });
-        Button x = button("×", PINK, INK, 22); x.setPadding(0, 0, 0, 0); x.setContentDescription("Sulje");
-        x.setOnClickListener(v -> finish());
-        top.addView(mark, new LinearLayout.LayoutParams(-2, dp(36)));
-        top.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
         top.addView(swap, new LinearLayout.LayoutParams(dp(40), dp(36)));
-        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(dp(36), dp(36)); xl.setMarginStart(dp(4));
-        top.addView(x, xl);
+        top.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
+        top.addView(mark, new LinearLayout.LayoutParams(dp(44), dp(40)));
         card.addView(top);
 
         status = new TextView(this); status.setTextSize(19); status.setTextColor(SOFT); status.setGravity(Gravity.CENTER);
@@ -217,10 +225,24 @@ public class QuickActivity extends Activity {
         field.setOnFocusChangeListener((v, f) -> setTyping(f));
         mic = button("🎤 Kuuntele", ACC, Color.WHITE, 17); mic.setPadding(dp(14), 0, dp(14), 0);
         mic.setOnClickListener(v -> { if (listening) stopListening(); else { hideKeyboard(); listen(); } });
-        bottom.addView(open, new LinearLayout.LayoutParams(-2, dp(40)));
-        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(0, dp(40), 1); fl.setMarginStart(dp(6)); fl.setMarginEnd(dp(6));
+        // search button: opens the text field and the keyboard with one tap (Jouko 24.12.)
+        find = new ImageButton(this); find.setImageResource(R.drawable.ic_search_ink); find.setBackground(round(FIELD, 24));
+        find.setScaleType(ImageView.ScaleType.CENTER); find.setContentDescription("Kirjoita sana");
+        find.setOnClickListener(v -> startTyping());
+        spacer = new View(this);
+        Button x = button("×", PINK, INK, 22); x.setPadding(0, 0, 0, 0); x.setContentDescription("Sulje");
+        x.setOnClickListener(v -> finish());
+        field.setVisibility(View.GONE);
+        bottom.addView(open, new LinearLayout.LayoutParams(-2, dp(44)));
+        LinearLayout.LayoutParams fdl = new LinearLayout.LayoutParams(dp(48), dp(48)); fdl.setMarginStart(dp(6));
+        bottom.addView(find, fdl);
+        bottom.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(0, dp(44), 1); fl.setMarginEnd(dp(6));
         bottom.addView(field, fl);
-        bottom.addView(mic, new LinearLayout.LayoutParams(-2, dp(52)));
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, dp(52)); ml.setMarginStart(dp(6));
+        bottom.addView(mic, ml);
+        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(dp(40), dp(40)); xl.setMarginStart(dp(16));  // clear gap: no closing by mistake
+        bottom.addView(x, xl);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
         card.addView(bottom, bl);
 
@@ -233,6 +255,10 @@ public class QuickActivity extends Activity {
     private void applyHand() {
         int dir = lefty ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
         top.setLayoutDirection(dir); bottom.setLayoutDirection(dir); chipScroll.setLayoutDirection(dir); chips.setLayoutDirection(dir);
+        for (Item it : items) if (it.angle != null) {
+            FrameLayout.LayoutParams ap = (FrameLayout.LayoutParams) it.angle.getLayoutParams();
+            ap.gravity = Gravity.CENTER_VERTICAL | (lefty ? Gravity.START : Gravity.END); it.angle.setLayoutParams(ap);
+        }
     }
 
     /** The list gets the room left in the card: the first video in full plus the top of the next one. */
@@ -249,9 +275,18 @@ public class QuickActivity extends Activity {
 
     private int firstHeight() { Item f = items.get(0); return boxHeight(f) + dp(52); }
 
-    /** Video box height: from the video's shape minus the cropped sides; 16:9 until the video is known; never taller than 42 % of the screen. */
+    /** The part of the video's width that is shown: side crop, or one camera angle of a Signbank two-angle clip. */
+    static float[] region(boolean d2, float crop, int view) {
+        if (d2) return view == 0 ? new float[]{0f, .5f} : view == 1 ? new float[]{.5f, 1f} : new float[]{0f, 1f};
+        return new float[]{crop, 1 - crop};
+    }
+
+    private float[] region(Item it) { return region(it.v.d2, it.crop, sbview); }
+
+    /** Video box height: from the shown part's shape; 16:9 until the video is known; never taller than 42 % of the screen. */
     private int boxHeight(Item it) {
-        int bh = it.vw > 0 ? Math.round(boxW * it.vh / (it.vw * (1 - 2 * it.crop))) : boxW * 9 / 16;
+        float[] r = region(it);
+        int bh = it.vw > 0 ? Math.round(boxW * it.vh / (it.vw * (r[1] - r[0]))) : boxW * 9 / 16;
         return Math.min(bh, Math.round(screenH * 0.42f));
     }
 
@@ -261,15 +296,33 @@ public class QuickActivity extends Activity {
         typing = on;
         if (on) stopListening();
         open.setVisibility(on ? View.GONE : View.VISIBLE);
-        mic.setText(on ? "🎤" : "🎤 Kuuntele");
+        find.setVisibility(on ? View.GONE : View.VISIBLE);
+        spacer.setVisibility(on ? View.GONE : View.VISIBLE);
+        field.setVisibility(on ? View.VISIBLE : View.GONE);
+        mic.setText(on ? "🎤" : listening ? "🎤 Kuuntelen" : "🎤 Kuuntele");
         mic.setPadding(on ? dp(12) : dp(14), 0, on ? dp(12) : dp(14), 0);
-        field.setHint(on ? "Kirjoita sana…" : "Kirjoita");
+        field.setHint("Kirjoita sana…");
         if (!on) chipScroll.setVisibility(View.GONE);
         sizeList();
     }
 
+    /** Empty field + cursor + keyboard at once. */
+    private void startTyping() {
+        stopListening();
+        field.setText("");
+        setTyping(true);
+        field.requestFocus();
+        showKeyboard();
+    }
+
     private void showKeyboard() {
-        h.postDelayed(() -> { InputMethodManager im = getSystemService(InputMethodManager.class); if (im != null) im.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT); }, 150);
+        Runnable r = () -> {
+            if (!field.hasFocus()) field.requestFocus();
+            if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController c = field.getWindowInsetsController(); if (c != null) c.show(WindowInsets.Type.ime()); }
+            InputMethodManager im = getSystemService(InputMethodManager.class); if (im != null) im.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+        };
+        field.post(r);
+        h.postDelayed(r, 250);  // the window may not have focus yet when the card has just opened
     }
 
     private void hideKeyboard() {
@@ -317,9 +370,9 @@ public class QuickActivity extends Activity {
 
     private void showMark() {
         boolean has = cur != null, on = has && Handover.marked(this, cur.word);
-        mark.setEnabled(has); mark.setAlpha(has ? 1f : .4f);
-        mark.setText(on ? "✓ Listalla" : "Listalle");
-        GradientDrawable mb = round(on ? 0xfffbe3da : Color.WHITE, 18); mb.setStroke(Math.max(1, dp(1)), on ? ACC : LINE); mark.setBackground(mb);
+        mark.setEnabled(has); mark.setAlpha(has ? 1f : .35f);
+        mark.setImageResource(on ? R.drawable.ic_bookmark_on : R.drawable.ic_bookmark);
+        mark.setContentDescription(on ? "Listalla, poista" : "Lisää listalle");
     }
 
     // ---- speech ----
@@ -449,6 +502,15 @@ public class QuickActivity extends Activity {
         fs.setOnClickListener(x -> fullscreen(it.idx));
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP | Gravity.END); fp.setMargins(0, dp(6), dp(6), 0);
         it.box.addView(fs, fp);
+        if (v.d2) {  // small angle tab at the middle of the video's side edge (left-handed: left edge), like the app
+            it.angle = button(ANGLE[sbview], 0x8c000000, Color.WHITE, 12); it.angle.setTypeface(null, Typeface.NORMAL);
+            it.angle.setPadding(dp(8), 0, dp(8), 0); it.angle.setBackground(round(0x8c000000, 10));
+            it.angle.setContentDescription("Kuvakulma");
+            it.angle.setOnClickListener(x -> nextAngle());
+            FrameLayout.LayoutParams ap = new FrameLayout.LayoutParams(-2, dp(30), Gravity.CENTER_VERTICAL | (lefty ? Gravity.START : Gravity.END));
+            ap.setMarginStart(dp(4)); ap.setMarginEnd(dp(4));
+            it.box.addView(it.angle, ap);
+        }
         it.root.addView(it.box, new LinearLayout.LayoutParams(-1, boxHeight(it)));
         TextView mean = new TextView(this); mean.setTextSize(21); mean.setTextColor(INK); mean.setTypeface(null, Typeface.BOLD); mean.setGravity(Gravity.CENTER);
         mean.setText(v.meaning.isEmpty() ? cur.label : v.meaning); mean.setPadding(dp(6), dp(4), dp(6), 0);
@@ -514,11 +576,39 @@ public class QuickActivity extends Activity {
 
     /** The TextureView fills the box; a matrix widens the picture so the cropped sides fall outside and are clipped. */
     private void fit(Item it) {
-        if (it.vw <= 0 || it.box.getWidth() == 0) return;
-        int bw = it.box.getWidth(), bh = it.box.getLayoutParams().height;
-        float sx = (bh * (float) it.vw / it.vh) / bw;
-        Matrix m = new Matrix(); m.setScale(sx, 1f, bw / 2f, bh / 2f);
-        it.tv.setTransform(m);
+        if (it.vw <= 0) return;
+        int bh = it.box.getLayoutParams().height;
+        int[] wh = fitView(it.tv, region(it), it.vw, it.vh, boxW, bh);
+        if (wh == null) h.post(() -> fit(it));
+    }
+
+    /**
+     * Sizes the TextureView to the shown part's shape, as large as fits in W x H (centred), and widens the picture with a
+     * matrix so that only that part is inside the view. Returns null if the layout must run first.
+     */
+    static int[] fitView(TextureView tv, float[] r, int vw, int vh, int W, int H) {
+        if (vw <= 0 || vh <= 0 || W <= 0 || H <= 0) return null;
+        float part = r[1] - r[0], aspect = vw * part / vh;
+        int tw = Math.min(W, Math.round(H * aspect)), th = Math.min(H, Math.round(W / aspect));
+        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) tv.getLayoutParams();
+        if (p.width != tw || p.height != th) { p.width = tw; p.height = th; p.gravity = Gravity.CENTER; tv.setLayoutParams(p); }
+        float sx = 1f / part;
+        Matrix m = new Matrix(); m.setScale(sx, 1f); m.postTranslate(-r[0] * tw * sx, 0);
+        tv.setTransform(m);
+        return new int[]{tw, th};
+    }
+
+    /** Angle button: Etukuva → Sivukuva → Molemmat, for all two-angle clips (remembered). */
+    private void nextAngle() {
+        sbview = (sbview + 1) % 3;
+        prefs.edit().putInt("sbview", sbview).apply();
+        for (Item it : items) if (it.v.d2) {
+            it.angle.setText(ANGLE[sbview]);
+            ViewGroup.LayoutParams p = it.box.getLayoutParams(); p.height = boxHeight(it); it.box.setLayoutParams(p);
+            fit(it);
+        }
+        sizeList();
+        Toast.makeText(this, ANGLE[sbview], Toast.LENGTH_SHORT).show();
     }
 
     private void embed(Item it) {
@@ -544,19 +634,20 @@ public class QuickActivity extends Activity {
     private void fullscreen(int idx) {
         if (cur == null) return;
         int n = cur.vids.size();
-        String[] src = new String[n], emb = new String[n], mean = new String[n], cred = new String[n];
-        for (int i = 0; i < n; i++) { WordIndex.Vid v = cur.vids.get(i); src[i] = v.src; emb[i] = v.embed; mean[i] = v.meaning.isEmpty() ? cur.label : v.meaning; cred[i] = v.credit; }
+        String[] src = new String[n], emb = new String[n], mean = new String[n], cred = new String[n]; boolean[] d2 = new boolean[n];
+        for (int i = 0; i < n; i++) { WordIndex.Vid v = cur.vids.get(i); src[i] = v.src; emb[i] = v.embed; mean[i] = v.meaning.isEmpty() ? cur.label : v.meaning; cred[i] = v.credit; d2[i] = v.d2; }
         keepOpen = true;
         startActivity(new Intent(this, FullscreenActivity.class).putExtra("src", src).putExtra("emb", emb)
-                .putExtra("mean", mean).putExtra("cred", cred).putExtra("i", idx));
+                .putExtra("mean", mean).putExtra("cred", cred).putExtra("d2", d2).putExtra("i", idx));
     }
 
-    /** Opens the word in the full app (the Trusted Web Activity), not in a separate browser tab; waiting words go along. */
+    /** Opens the word in the full app (the Trusted Web Activity), not in a separate browser tab. Bookmarked words wait for the
+     * next launch from the app icon: the page clears the query of ?sana= links, so ?lisaa= must not ride along. */
     private void openWord() {
         if (cur == null) return;
         Uri u = Uri.parse(SITE).buildUpon().appendQueryParameter("sana", cur.word).appendQueryParameter("from", "pikahaku")
                 .appendQueryParameter("src", "app").appendQueryParameter("av", String.valueOf(BuildConfig.VERSION_CODE)).build();
-        startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(Handover.attach(this, u))
+        startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(u)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
