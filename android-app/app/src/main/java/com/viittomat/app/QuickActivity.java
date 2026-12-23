@@ -2,8 +2,8 @@ package com.viittomat.app;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Matrix;
@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -20,15 +21,13 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.text.Editable;
 import android.text.InputType;
-import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.TextureView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -40,45 +39,61 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
-
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pikahaku as a small floating card over the Home screen, opened from the widget or the icon's shortcuts.
- * It is an ordinary (transparent) activity window, so it needs no "draw over other apps" permission and no
- * foreground service: the mic is used only while the card is on screen. Tap outside the card or press Back to close.
+ * Pikahaku as a small floating card over the Home screen, opened from the widget, the Pikahaku icon or the icon's shortcuts.
+ * An ordinary (transparent) activity window: no "draw over other apps" permission and no foreground service.
+ *
+ * Version 5 (Jouko 23.12.): the card keeps its look, plus
+ *  - Listalle: bookmarks the word; it goes to the app's active list the next time the app opens (Handover),
+ *  - all the word's videos in a vertical list; the one most in view plays (one at a time), the next one peeks in,
+ *    the corner button opens full screen,
+ *  - a small text field on the bottom row between Avaa sana and Kuuntele (widens while typing),
+ *  - Kuuntele at the right edge; the left-handed layout (⇄ button, remembered) mirrors the rows.
  */
 public class QuickActivity extends Activity {
     static final String MIC = "com.viittomat.app.MIC", TYPE = "com.viittomat.app.TYPE";
-    private static final String SITE = "https://viittomat.com/";
-    private static final int INK = 0xff1d2140, SOFT = 0xff6b6280, ACC = 0xffd9572b, LIVE = 0xffd93025, PINK = 0xffffd6de, FIELD = 0xfff3f1f6;
+    static final String SITE = "https://viittomat.com/";
+    private static final int INK = 0xff1d2140, SOFT = 0xff6b6280, ACC = 0xffd9572b, LIVE = 0xffd93025, PINK = 0xffffd6de, FIELD = 0xfff3f1f6, LINE = 0xffd6d2de;
     /** Same side crop as the word page (10 % each side); Signbank videos (two camera angles) are never cropped. */
-    private static final float CROP = 0.1f;
+    static final float CROP = 0.1f;
+
+    /** One video in the list. Only the active one has a player (or a web player for Suvi/SignWiki embeds). */
+    private final class Item {
+        WordIndex.Vid v; int idx; float crop;
+        LinearLayout root; FrameLayout box; TextureView tv; Surface surface; TextView play; WebView web;
+        int vw, vh;
+    }
 
     private final Handler h = new Handler(Looper.getMainLooper());
-    private LinearLayout card;
+    private SharedPreferences prefs;
+    private boolean lefty;
+    private LinearLayout card, top, bottom;
+    private Button mark, open, mic, swap;
     private EditText field;
     private LinearLayout chips;
     private HorizontalScrollView chipScroll;
-    private FrameLayout vbox;
-    private TextureView video;   // TextureView, not VideoView: a SurfaceView ignores the card's rounded clipping
+    private ScrollView scroll;
+    private LinearLayout list;
+    private TextView status;
+    private final List<Item> items = new ArrayList<>();
+    private Item active;
     private MediaPlayer mp;
-    private Surface surface;
-    private String pending;
-    private WebView web;         // Suvi (Vimeo) and SignWiki (YouTube) players, page origin viittomat.com like on the site
-    private TextView status, count, mean, credit;
-    private Button mic, open, prev, next;
     private SpeechRecognizer sr;
-    private boolean listening, wantListen;
+    private boolean listening, wantListen, keepOpen, typing;
     private WordIndex.Entry cur;
-    private int vi, boxW;
-    private float crop;
+    private int cardW, boxW, listH, screenH, imeH;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        prefs = getSharedPreferences("pikahaku", MODE_PRIVATE);
+        lefty = prefs.getBoolean("lefty", false);
         WordIndex.load(this);  // cached list now, fresh list from viittomat.com in the background
         build();
         handle(getIntent());
@@ -87,16 +102,20 @@ public class QuickActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
 
     private void handle(Intent i) {
-        if (i != null && TYPE.equals(i.getAction())) { stopListening(); focusField(); }
+        if (i != null && TYPE.equals(i.getAction())) { stopListening(); field.requestFocus(); showKeyboard(); }
         else { hideKeyboard(); listen(); }
     }
 
-    /** The card closes when the user leaves it (Home, another app); it is not kept in Recents. */
-    @Override protected void onStop() { super.onStop(); if (!isChangingConfigurations()) finish(); }
+    /** The card closes when the user leaves it (Home, another app), not when it opens its own full-screen view. */
+    @Override protected void onStop() { super.onStop(); if (!isChangingConfigurations() && !keepOpen) finish(); }
 
     @Override protected void onPause() { super.onPause(); if (mp != null) try { mp.pause(); } catch (Exception ignored) {} }
 
-    @Override protected void onResume() { super.onResume(); if (mp != null && !listening) try { mp.start(); } catch (Exception ignored) {} }
+    @Override protected void onResume() {
+        super.onResume();
+        keepOpen = false;
+        if (mp != null && !listening) try { mp.start(); } catch (Exception ignored) {}
+    }
 
     @Override public void finish() { super.finish(); overridePendingTransition(0, android.R.anim.fade_out); }
 
@@ -112,10 +131,19 @@ public class QuickActivity extends Activity {
     }
 
     private void build() {
-        int sw = getResources().getDisplayMetrics().widthPixels, w = Math.min(sw - dp(28), dp(480));
+        int sw = getResources().getDisplayMetrics().widthPixels;
+        screenH = getResources().getDisplayMetrics().heightPixels;
+        cardW = Math.min(sw - dp(28), dp(480));
+        boxW = cardW - dp(16);
         FrameLayout screen = new FrameLayout(this);
         screen.setOnClickListener(v -> finish());  // tap outside the card = close
-        screen.setOnApplyWindowInsetsListener((v, in) -> { v.setPadding(0, in.getSystemWindowInsetTop(), 0, in.getSystemWindowInsetBottom()); return in; });
+        screen.setOnApplyWindowInsetsListener((v, in) -> {
+            int ime = Build.VERSION.SDK_INT >= 30 ? in.getInsets(WindowInsets.Type.ime()).bottom : 0;
+            int bars = Build.VERSION.SDK_INT >= 30 ? in.getInsets(WindowInsets.Type.systemBars()).top : in.getSystemWindowInsetTop();
+            v.setPadding(0, bars, 0, 0);
+            if (ime != imeH) { imeH = ime; sizeList(); }
+            return in;
+        });
 
         card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -124,115 +152,123 @@ public class QuickActivity extends Activity {
         card.setBackground(bg);
         card.setElevation(dp(10));
         card.setClickable(true);
-        drag(card);  // drag the card by any free spot (not the video, the field or a button)
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(w, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        clp.topMargin = dp(40);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(cardW, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        clp.topMargin = dp(28);
         screen.addView(card, clp);
 
-        // search field: type a word (Enter or a suggestion opens it)
-        field = new EditText(this);
-        field.setHint("Kirjoita sana…");
-        field.setTextSize(18); field.setTextColor(INK); field.setHintTextColor(SOFT);
-        field.setSingleLine(true);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        field.setBackground(round(FIELD, 24));
-        field.setPadding(dp(16), 0, dp(16), 0);
-        field.setOnEditorActionListener((v, a, e) -> {
-            if (a == EditorInfo.IME_ACTION_SEARCH || (e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER && e.getAction() == KeyEvent.ACTION_DOWN)) { typedSearch(); return true; }
-            return false;
-        });
-        field.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            public void afterTextChanged(Editable s) { suggest(s.toString()); }
-        });
-        field.setOnFocusChangeListener((v, f) -> { if (f) stopListening(); });
-        card.addView(field, new LinearLayout.LayoutParams(-1, dp(48)));
+        // top row: Listalle (left) · ⇄ · × (right); mirrored for left-handed
+        top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
+        mark = button("Listalle", Color.WHITE, INK, 14); mark.setTypeface(null, Typeface.NORMAL);
+        mark.setPadding(dp(12), 0, dp(12), 0);
+        mark.setOnClickListener(v -> toggleMark());
+        View gap = new View(this);
+        swap = button("⇄", 0x00000000, SOFT, 18); swap.setContentDescription("Vaihda kätisyys"); swap.setPadding(0, 0, 0, 0);
+        swap.setOnClickListener(v -> { lefty = !lefty; prefs.edit().putBoolean("lefty", lefty).apply(); applyHand();
+            Toast.makeText(this, lefty ? "Vasenkätinen asettelu" : "Oikeakätinen asettelu", Toast.LENGTH_SHORT).show(); });
+        Button x = button("×", PINK, INK, 22); x.setPadding(0, 0, 0, 0); x.setContentDescription("Sulje");
+        x.setOnClickListener(v -> finish());
+        top.addView(mark, new LinearLayout.LayoutParams(-2, dp(36)));
+        top.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
+        top.addView(swap, new LinearLayout.LayoutParams(dp(40), dp(36)));
+        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(dp(36), dp(36)); xl.setMarginStart(dp(4));
+        top.addView(x, xl);
+        card.addView(top);
+
+        status = new TextView(this); status.setTextSize(19); status.setTextColor(SOFT); status.setGravity(Gravity.CENTER);
+        status.setPadding(dp(6), dp(10), dp(6), dp(10)); status.setVisibility(View.GONE);
+        card.addView(status);
+
+        // the word's videos, one under another; the one most in view plays
+        scroll = new ScrollView(this); scroll.setVerticalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list, new FrameLayout.LayoutParams(-1, -2));
+        scroll.setOnScrollChangeListener((v, a, b2, c, d) -> pickActive());
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, 0); sl.topMargin = dp(6);
+        card.addView(scroll, sl);
 
         chips = new LinearLayout(this); chips.setOrientation(LinearLayout.HORIZONTAL);
         chipScroll = new HorizontalScrollView(this); chipScroll.setHorizontalScrollBarEnabled(false);
         chipScroll.addView(chips);
         chipScroll.setVisibility(View.GONE);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2); sl.topMargin = dp(6);
-        card.addView(chipScroll, sl);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(6);
+        card.addView(chipScroll, cl);
 
-        // video, swipe = other videos, tap = pause/play
-        vbox = new FrameLayout(this);
-        vbox.setBackground(round(Color.BLACK, 14));
-        vbox.setClipToOutline(true);
-        video = new TextureView(this);
-        video.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
-            @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w1, int h1) { surface = new Surface(st); if (pending != null) start(pending); }
-            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w1, int h1) { if (mp != null) fit(mp.getVideoWidth(), mp.getVideoHeight()); }
-            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { release(); if (surface != null) surface.release(); surface = null; return true; }
-            @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {}
-        });
-        vbox.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        View touch = new View(this);
-        GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (Math.abs(vx) > Math.abs(vy)) { step(vx < 0 ? 1 : -1); return true; } return false; }
-            @Override public boolean onSingleTapUp(MotionEvent e) { if (mp != null) { try { if (mp.isPlaying()) mp.pause(); else mp.start(); } catch (Exception ignored) {} } return true; }
-        });
-        touch.setOnTouchListener((v, e) -> gd.onTouchEvent(e));
-        vbox.addView(touch, new FrameLayout.LayoutParams(-1, -1));
-        boxW = w - dp(16);
-        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-1, boxW * 9 / 16);
-        vlp.topMargin = dp(8);
-        card.addView(vbox, vlp);
-
-        // ‹ 1 / 3 ›  + meaning and credit
-        LinearLayout nav = new LinearLayout(this); nav.setGravity(Gravity.CENTER_VERTICAL);
-        prev = button("‹", 0x00000000, INK, 30); next = button("›", 0x00000000, INK, 30);
-        prev.setContentDescription("Edellinen video"); next.setContentDescription("Seuraava video");
-        prev.setOnClickListener(v -> step(-1)); next.setOnClickListener(v -> step(1));
-        count = new TextView(this); count.setTextSize(15); count.setTextColor(SOFT); count.setGravity(Gravity.CENTER);
-        nav.addView(prev, new LinearLayout.LayoutParams(dp(56), dp(44)));
-        nav.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
-        nav.addView(next, new LinearLayout.LayoutParams(dp(56), dp(44)));
-        card.addView(nav);
-        mean = new TextView(this); mean.setTextSize(21); mean.setTextColor(INK); mean.setTypeface(null, Typeface.BOLD); mean.setGravity(Gravity.CENTER);
-        mean.setPadding(dp(6), 0, dp(6), 0);
-        card.addView(mean);
-        credit = new TextView(this); credit.setTextSize(13); credit.setTextColor(SOFT); credit.setGravity(Gravity.CENTER); credit.setPadding(dp(6), dp(2), dp(6), 0);
-        card.addView(credit);
-        status = new TextView(this); status.setTextSize(19); status.setTextColor(SOFT); status.setGravity(Gravity.CENTER); status.setPadding(dp(6), dp(4), dp(6), dp(4));
-        card.addView(status);
-
-        // bottom: Avaa sana (small, left) · Kuuntele (centre) · × (right)
-        FrameLayout row = new FrameLayout(this);
+        // bottom: Avaa sana · small text field · Kuuntele (right); mirrored for left-handed
+        bottom = new LinearLayout(this); bottom.setGravity(Gravity.CENTER_VERTICAL);
         open = button("Avaa sana", 0xff6b7079, Color.WHITE, 15);
-        mic = button("🎤 Kuuntele", ACC, Color.WHITE, 19); mic.setPadding(dp(18), 0, dp(18), 0);
-        Button x = button("×", PINK, INK, 24); x.setPadding(0, 0, 0, 0); x.setContentDescription("Sulje");
         open.setOnClickListener(v -> openWord());
+        field = new EditText(this);
+        field.setHint("Kirjoita");
+        field.setTextSize(16); field.setTextColor(INK); field.setHintTextColor(SOFT);
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        field.setBackground(round(FIELD, 20));
+        field.setPadding(dp(12), 0, dp(12), 0);
+        field.setOnEditorActionListener((v, a, e) -> {
+            if (a == EditorInfo.IME_ACTION_SEARCH || (e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER && e.getAction() == KeyEvent.ACTION_DOWN)) { typedSearch(); return true; }
+            return false;
+        });
+        field.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b2, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b2, int c) {}
+            public void afterTextChanged(Editable s) { suggest(s.toString()); }
+        });
+        field.setOnFocusChangeListener((v, f) -> setTyping(f));
+        mic = button("🎤 Kuuntele", ACC, Color.WHITE, 17); mic.setPadding(dp(14), 0, dp(14), 0);
         mic.setOnClickListener(v -> { if (listening) stopListening(); else { hideKeyboard(); listen(); } });
-        x.setOnClickListener(v -> finish());
-        row.addView(open, new FrameLayout.LayoutParams(-2, dp(40), Gravity.START | Gravity.CENTER_VERTICAL));
-        row.addView(mic, new FrameLayout.LayoutParams(-2, dp(56), Gravity.CENTER));
-        row.addView(x, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.END | Gravity.CENTER_VERTICAL));
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2); rlp.topMargin = dp(8);
-        card.addView(row, rlp);
+        bottom.addView(open, new LinearLayout.LayoutParams(-2, dp(40)));
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(0, dp(40), 1); fl.setMarginStart(dp(6)); fl.setMarginEnd(dp(6));
+        bottom.addView(field, fl);
+        bottom.addView(mic, new LinearLayout.LayoutParams(-2, dp(52)));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
+        card.addView(bottom, bl);
 
         setContentView(screen);
+        applyHand();
         showWord(null);
     }
 
-    private void drag(View v) {
-        final float[] s = new float[4];
-        v.setOnTouchListener((view, e) -> {
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: s[0] = e.getRawX(); s[1] = e.getRawY(); s[2] = card.getTranslationX(); s[3] = card.getTranslationY(); return true;
-                case MotionEvent.ACTION_MOVE: card.setTranslationX(s[2] + e.getRawX() - s[0]); card.setTranslationY(Math.max(-dp(30), s[3] + e.getRawY() - s[1])); return true;
-            }
-            return false;
-        });
+    /** Left-handed = the top and bottom rows run right to left (Kuuntele on the left edge). */
+    private void applyHand() {
+        int dir = lefty ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
+        top.setLayoutDirection(dir); bottom.setLayoutDirection(dir); chipScroll.setLayoutDirection(dir); chips.setLayoutDirection(dir);
+    }
+
+    /** The list gets the room left in the card: the first video in full plus the top of the next one. */
+    private void sizeList() {
+        int avail = screenH - dp(28) - dp(40) - imeH;           // card top margin, a little air at the bottom, keyboard
+        int chrome = dp(8 + 36 + 6 + 8 + 52 + 10) + (status.getVisibility() == View.VISIBLE ? dp(48) : 0) + (chipScroll.getVisibility() == View.VISIBLE ? dp(46) : 0);
+        int want = items.isEmpty() ? 0 : firstHeight() + (items.size() > 1 ? dp(56) : 0);
+        listH = Math.max(0, Math.min(want, Math.min(avail - chrome, dp(560))));
+        LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) scroll.getLayoutParams();
+        if (p.height != listH) { p.height = listH; scroll.setLayoutParams(p); }
+        scroll.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+        h.post(this::pickActive);
+    }
+
+    private int firstHeight() { Item f = items.get(0); return boxHeight(f) + dp(52); }
+
+    /** Video box height: from the video's shape minus the cropped sides; 16:9 until the video is known; never taller than 42 % of the screen. */
+    private int boxHeight(Item it) {
+        int bh = it.vw > 0 ? Math.round(boxW * it.vh / (it.vw * (1 - 2 * it.crop))) : boxW * 9 / 16;
+        return Math.min(bh, Math.round(screenH * 0.42f));
     }
 
     // ---- typing ----
-    private void focusField() {
-        field.requestFocus();
+    private void setTyping(boolean on) {
+        if (typing == on) return;
+        typing = on;
+        if (on) stopListening();
+        open.setVisibility(on ? View.GONE : View.VISIBLE);
+        mic.setText(on ? "🎤" : "🎤 Kuuntele");
+        mic.setPadding(on ? dp(12) : dp(14), 0, on ? dp(12) : dp(14), 0);
+        field.setHint(on ? "Kirjoita sana…" : "Kirjoita");
+        if (!on) chipScroll.setVisibility(View.GONE);
+        sizeList();
+    }
+
+    private void showKeyboard() {
         h.postDelayed(() -> { InputMethodManager im = getSystemService(InputMethodManager.class); if (im != null) im.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT); }, 150);
     }
 
@@ -249,9 +285,10 @@ public class QuickActivity extends Activity {
         for (WordIndex.Entry e : l) {
             Button c = button(e.label, FIELD, INK, 16); c.setTypeface(null, Typeface.NORMAL); c.setPadding(dp(14), 0, dp(14), 0);
             c.setOnClickListener(v -> pick(e));
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(40)); p.rightMargin = dp(6);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(40)); p.setMarginEnd(dp(6));
             chips.addView(c, p);
         }
+        sizeList();
     }
 
     private void typedSearch() {
@@ -264,9 +301,25 @@ public class QuickActivity extends Activity {
     }
 
     private void pick(WordIndex.Entry e) {
-        hideKeyboard();
         field.setText(""); chipScroll.setVisibility(View.GONE);
+        hideKeyboard();
         showWord(e);
+    }
+
+    // ---- bookmark ----
+    private void toggleMark() {
+        if (cur == null) return;
+        boolean on = !Handover.marked(this, cur.word);
+        Handover.mark(this, cur.word, on);
+        showMark();
+        Toast.makeText(this, on ? "”" + cur.label + "” lisätään listalle, kun avaat Viittomat-sovelluksen" : "Poistettu", Toast.LENGTH_SHORT).show();
+    }
+
+    private void showMark() {
+        boolean has = cur != null, on = has && Handover.marked(this, cur.word);
+        mark.setEnabled(has); mark.setAlpha(has ? 1f : .4f);
+        mark.setText(on ? "✓ Listalla" : "Listalle");
+        GradientDrawable mb = round(on ? 0xfffbe3da : Color.WHITE, 18); mb.setStroke(Math.max(1, dp(1)), on ? ACC : LINE); mark.setBackground(mb);
     }
 
     // ---- speech ----
@@ -297,20 +350,21 @@ public class QuickActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         if (micOk() && wantListen) { wantListen = false; listen(); }
-        else if (!micOk()) { wantListen = false; say("Mikrofonia ei sallittu. Kirjoita sana yllä olevaan kenttään."); focusField(); }
+        else if (!micOk()) { wantListen = false; say("Mikrofonia ei sallittu. Kirjoita sana alla olevaan kenttään."); field.requestFocus(); showKeyboard(); }
     }
 
-    private void stopListening() { if (sr != null && listening) sr.cancel(); setListening(false); if (cur != null) showMeaning(); }
+    private void stopListening() { if (sr != null && listening) sr.cancel(); setListening(false); if (cur != null && !cur.vids.isEmpty()) hideStatus(); }
 
     private void setListening(boolean on) {
         listening = on;
-        mic.setText(on ? "🎤 Kuuntelen" : "🎤 Kuuntele");
+        mic.setText(typing ? "🎤" : on ? "🎤 Kuuntelen" : "🎤 Kuuntele");
         mic.setBackground(round(on ? LIVE : ACC, 28));
+        if (!on && mp != null && cur != null) try { mp.start(); } catch (Exception ignored) {}
     }
 
-    private void say(String s) { mean.setVisibility(View.GONE); credit.setVisibility(View.GONE); status.setVisibility(View.VISIBLE); status.setText(s); }
+    private void say(String s) { status.setText(s); if (status.getVisibility() != View.VISIBLE) { status.setVisibility(View.VISIBLE); sizeList(); } }
 
-    private void showMeaning() { status.setVisibility(View.GONE); mean.setVisibility(mean.length() > 0 ? View.VISIBLE : View.GONE); credit.setVisibility(credit.length() > 0 ? View.VISIBLE : View.GONE); }
+    private void hideStatus() { if (status.getVisibility() != View.GONE) { status.setVisibility(View.GONE); sizeList(); } }
 
     private final RecognitionListener listener = new RecognitionListener() {
         @Override public void onReadyForSpeech(Bundle b) { setListening(true); }
@@ -335,106 +389,167 @@ public class QuickActivity extends Activity {
             setListening(false);
             if (err == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) { h.postDelayed(QuickActivity.this::listen, 300); return; }
             if (err == SpeechRecognizer.ERROR_CLIENT) return;  // our own cancel (typing started)
-            if (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { if (cur == null) say("En kuullut sanaa. Paina Kuuntele tai kirjoita sana."); else showMeaning(); return; }
+            boolean shown = cur != null && !cur.vids.isEmpty();
+            if (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { if (shown) hideStatus(); else say("En kuullut sanaa. Paina Kuuntele tai kirjoita sana."); return; }
             if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { say("Salli mikrofoni Viittomat-sovelluksen asetuksista."); return; }
             if (err == SpeechRecognizer.ERROR_NETWORK || err == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) { say("Ei verkkoyhteyttä puheentunnistukseen. Kirjoita sana."); return; }
-            if (cur == null) say("Kuuntelu keskeytyi. Paina Kuuntele."); else showMeaning();
+            if (shown) hideStatus(); else say("Kuuntelu keskeytyi. Paina Kuuntele.");
         }
     };
 
     // ---- word + videos ----
     private void showWord(WordIndex.Entry e) {
-        cur = e; vi = 0;
-        if (e != null) remember(e.word);
-        boolean has = e != null && !e.vids.isEmpty();
+        cur = e;
+        if (e != null) Handover.seen(this, e.word);
+        release(); active = null;
+        for (Item it : items) { if (it.web != null) it.web.destroy(); if (it.surface != null) it.surface.release(); }
+        items.clear(); list.removeAllViews();
         open.setEnabled(e != null); open.setAlpha(e != null ? 1f : .4f);
-        vbox.setVisibility(has || e == null ? View.VISIBLE : View.GONE);
-        if (!has) {
-            release(); hideWeb(); pending = null; video.setVisibility(View.INVISIBLE);
-            count.setText(""); mean.setText(""); credit.setText("");
-            if (e != null) say(e.label + ": ei videota. Avaa sana, niin näet lisää.");
-            prev.setVisibility(View.INVISIBLE); next.setVisibility(View.INVISIBLE);
-            return;
+        showMark();
+        if (e == null) { sizeList(); return; }
+        if (e.vids.isEmpty()) { say(e.label + ": ei videota. Avaa sana, niin näet lisää."); sizeList(); return; }
+        hideStatus();
+        int n = e.vids.size();
+        for (int i = 0; i < n; i++) {
+            WordIndex.Vid v = e.vids.get(i);
+            if (v.embed == null) VideoCache.prefetch(this, SITE + v.src);
+            items.add(makeItem(v, i, n));
         }
-        for (WordIndex.Vid v : e.vids) if (v.embed == null) VideoCache.prefetch(this, SITE + v.src);
-        play();
+        scroll.scrollTo(0, 0);
+        sizeList();
+        h.post(() -> { if (!items.isEmpty()) activate(items.get(0)); });
     }
 
-    private void step(int d) {
-        if (cur == null || cur.vids.size() < 2) return;
-        vi = (vi + d + cur.vids.size()) % cur.vids.size();
-        play();
+    private Item makeItem(WordIndex.Vid v, int i, int n) {
+        Item it = new Item(); it.v = v; it.idx = i;
+        it.crop = v.embed != null || v.credit.toLowerCase().contains("signbank") ? 0f : CROP;
+        it.root = new LinearLayout(this); it.root.setOrientation(LinearLayout.VERTICAL);
+        it.box = new FrameLayout(this);
+        it.box.setBackground(round(Color.BLACK, 14));
+        it.box.setClipToOutline(true);
+        it.tv = new TextureView(this);
+        it.tv.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w1, int h1) { it.surface = new Surface(st); if (it == active && mp == null && it.v.embed == null) start(it); }
+            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w1, int h1) { fit(it); }
+            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { if (it == active) release(); if (it.surface != null) it.surface.release(); it.surface = null; return true; }
+            @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {}
+        });
+        it.box.addView(it.tv, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        it.play = new TextView(this); it.play.setText(v.embed != null ? "▶  " + (v.credit.isEmpty() ? "video" : v.credit) : "▶");
+        it.play.setTextColor(Color.WHITE); it.play.setTextSize(v.embed != null ? 18 : 34); it.play.setGravity(Gravity.CENTER);
+        it.play.setBackgroundColor(0x55000000);
+        it.box.addView(it.play, new FrameLayout.LayoutParams(-1, -1));
+        it.box.setOnClickListener(x -> {
+            if (it != active) { scrollTo(it); activate(it); return; }
+            if (mp != null) try { if (mp.isPlaying()) { mp.pause(); it.play.setVisibility(View.VISIBLE); } else { mp.start(); it.play.setVisibility(View.GONE); } } catch (Exception ignored) {}
+        });
+        it.box.setContentDescription("Video " + (i + 1) + " / " + n);
+        Button fs = button("⛶", 0x73000000, Color.WHITE, 16); fs.setPadding(0, 0, 0, 0); fs.setContentDescription("Koko näyttö");
+        fs.setBackground(round(0x73000000, 8));
+        fs.setOnClickListener(x -> fullscreen(it.idx));
+        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP | Gravity.END); fp.setMargins(0, dp(6), dp(6), 0);
+        it.box.addView(fs, fp);
+        it.root.addView(it.box, new LinearLayout.LayoutParams(-1, boxHeight(it)));
+        TextView mean = new TextView(this); mean.setTextSize(21); mean.setTextColor(INK); mean.setTypeface(null, Typeface.BOLD); mean.setGravity(Gravity.CENTER);
+        mean.setText(v.meaning.isEmpty() ? cur.label : v.meaning); mean.setPadding(dp(6), dp(4), dp(6), 0);
+        it.root.addView(mean);
+        TextView credit = new TextView(this); credit.setTextSize(13); credit.setTextColor(SOFT); credit.setGravity(Gravity.CENTER);
+        credit.setText((n > 1 ? (i + 1) + " / " + n + "  ·  " : "") + v.credit);
+        it.root.addView(credit);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); if (i > 0) rl.topMargin = dp(14);
+        list.addView(it.root, rl);
+        return it;
     }
 
-    private void play() {
-        WordIndex.Vid v = cur.vids.get(vi);
-        crop = v.credit.toLowerCase().contains("signbank") ? 0f : CROP;
-        int n = cur.vids.size();
-        video.setVisibility(View.VISIBLE);
-        if (v.embed != null) embed(v.embed); else { hideWeb(); start(SITE + v.src); }
-        count.setText(n > 1 ? (vi + 1) + " / " + n + "  ·  pyyhkäise" : "");
-        prev.setVisibility(n > 1 ? View.VISIBLE : View.INVISIBLE); next.setVisibility(n > 1 ? View.VISIBLE : View.INVISIBLE);
-        mean.setText(v.meaning.isEmpty() ? cur.label : v.meaning);
-        credit.setText(v.credit);
-        showMeaning();
+    private void scrollTo(Item it) { scroll.smoothScrollTo(0, it.root.getTop()); }
+
+    /** The video whose box shows most inside the list plays; the others wait with a play mark. */
+    private void pickActive() {
+        if (items.isEmpty() || scroll.getHeight() == 0) return;
+        int y0 = scroll.getScrollY(), y1 = y0 + scroll.getHeight();
+        Item best = null; int bestVis = -1;
+        for (Item it : items) {
+            int t = it.root.getTop() + it.box.getTop(), b = t + it.box.getHeight();
+            int vis = Math.min(b, y1) - Math.max(t, y0);
+            if (vis > bestVis) { bestVis = vis; best = it; }
+        }
+        if (best != null && best != active) activate(best);
     }
 
-    /** Box = the video minus the cropped sides. The TextureView fills the box; a matrix widens the picture so its sides fall outside and are clipped. */
-    private void fit(int vw, int vh) {
-        if (vw <= 0 || vh <= 0) return;
-        float shown = vw * (1 - 2 * crop);
-        int bh = Math.round(boxW * vh / shown), max = Math.round(getResources().getDisplayMetrics().heightPixels * 0.5f);
-        if (bh > max) bh = max;
-        LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams) vbox.getLayoutParams();
-        if (bl.height != bh) { bl.height = bh; vbox.setLayoutParams(bl); }
-        float sx = (bh * (float) vw / vh) / boxW;
-        Matrix m = new Matrix(); m.setScale(sx, 1f, boxW / 2f, bh / 2f);
-        video.setTransform(m);
-    }
-
-    private void start(String url) {
-        pending = url;
-        if (surface == null) return;
+    private void activate(Item it) {
+        if (active != null && active != it) {
+            if (active.web != null) { active.box.removeView(active.web); active.web.destroy(); active.web = null; }
+            active.play.setVisibility(View.VISIBLE);
+        }
         release();
+        active = it;
+        if (it.v.embed != null) embed(it); else if (it.surface != null) start(it);
+    }
+
+    private void start(Item it) {
         MediaPlayer p = new MediaPlayer(); mp = p;
+        String url = SITE + it.v.src;
         try {
             java.io.File f = VideoCache.cached(this, url);
             if (f != null) p.setDataSource(f.getPath());
             else { p.setDataSource(this, Uri.parse(url)); VideoCache.prefetch(this, url); }
-            p.setSurface(surface);
+            p.setSurface(it.surface);
             p.setLooping(true);
             p.setVolume(0f, 0f);
-            p.setOnPreparedListener(x -> { if (x != mp) return; fit(x.getVideoWidth(), x.getVideoHeight()); if (!listening) x.start(); });
-            p.setOnVideoSizeChangedListener((x, a, b) -> { if (x == mp) fit(a, b); });
-            p.setOnErrorListener((x, a, b) -> { count.setText("Videota ei voitu näyttää"); return true; });
+            p.setOnPreparedListener(x -> { if (x != mp) return; known(it, x.getVideoWidth(), x.getVideoHeight()); if (!listening) { x.start(); it.play.setVisibility(View.GONE); } });
+            p.setOnVideoSizeChangedListener((x, a, b) -> { if (x == mp) known(it, a, b); });
+            p.setOnErrorListener((x, a, b) -> { it.play.setText("Videota ei voitu näyttää"); it.play.setTextSize(15); it.play.setVisibility(View.VISIBLE); return true; });
             p.prepareAsync();
-        } catch (Exception e) { count.setText("Videota ei voitu näyttää"); }
+        } catch (Exception e) { it.play.setText("Videota ei voitu näyttää"); it.play.setTextSize(15); }
     }
 
-    private void embed(String url) {
-        release(); pending = null; video.setVisibility(View.INVISIBLE);
-        crop = 0f;
-        LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams) vbox.getLayoutParams(); bl.height = boxW * 9 / 16; vbox.setLayoutParams(bl);
-        if (web == null) {
-            web = new WebView(this);
-            WebSettings ws = web.getSettings();
-            ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setMediaPlaybackRequiresUserGesture(false);
-            web.setBackgroundColor(Color.BLACK);
-            web.setWebViewClient(new WebViewClient());
-            vbox.addView(web, 1, new FrameLayout.LayoutParams(-1, -1));  // under the swipe layer
-        }
-        web.setVisibility(View.VISIBLE);
+    private void known(Item it, int vw, int vh) {
+        if (vw <= 0 || vh <= 0) return;
+        it.vw = vw; it.vh = vh;
+        int bh = boxHeight(it);
+        ViewGroup.LayoutParams p = it.box.getLayoutParams();
+        if (p.height != bh) { p.height = bh; it.box.setLayoutParams(p); if (it.idx == 0) sizeList(); }
+        fit(it);
+    }
+
+    /** The TextureView fills the box; a matrix widens the picture so the cropped sides fall outside and are clipped. */
+    private void fit(Item it) {
+        if (it.vw <= 0 || it.box.getWidth() == 0) return;
+        int bw = it.box.getWidth(), bh = it.box.getLayoutParams().height;
+        float sx = (bh * (float) it.vw / it.vh) / bw;
+        Matrix m = new Matrix(); m.setScale(sx, 1f, bw / 2f, bh / 2f);
+        it.tv.setTransform(m);
+    }
+
+    private void embed(Item it) {
+        WebView w = new WebView(this); it.web = w;
+        WebSettings ws = w.getSettings();
+        ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setMediaPlaybackRequiresUserGesture(false);
+        w.setBackgroundColor(Color.BLACK);
+        w.setWebViewClient(new WebViewClient());
+        it.box.addView(w, 1, new FrameLayout.LayoutParams(-1, -1));  // over the texture, under the full-screen button
+        it.play.setVisibility(View.GONE);
+        w.loadDataWithBaseURL(SITE, embedHtml(it.v.embed), "text/html", "UTF-8", null);
+    }
+
+    static String embedHtml(String url) {
         String src = url.replace("&", "&amp;").replace("\"", "&quot;");
-        web.loadDataWithBaseURL(SITE, "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>"
+        return "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>"
                 + "<body style=\"margin:0;background:#000;overflow:hidden\"><iframe src=\"" + src + "\" style=\"border:0;width:100vw;height:100vh;display:block\" "
-                + "allow=\"autoplay; encrypted-media; picture-in-picture\" allowfullscreen></iframe></body></html>", "text/html", "UTF-8", null);
+                + "allow=\"autoplay; encrypted-media; picture-in-picture\" allowfullscreen></iframe></body></html>";
     }
-
-    private void hideWeb() { if (web != null) { web.loadUrl("about:blank"); web.setVisibility(View.GONE); } }
 
     private void release() { if (mp != null) { try { mp.release(); } catch (Exception ignored) {} mp = null; } }
 
-    private void remember(String w) { Handover.seen(this, w); }
+    private void fullscreen(int idx) {
+        if (cur == null) return;
+        int n = cur.vids.size();
+        String[] src = new String[n], emb = new String[n], mean = new String[n], cred = new String[n];
+        for (int i = 0; i < n; i++) { WordIndex.Vid v = cur.vids.get(i); src[i] = v.src; emb[i] = v.embed; mean[i] = v.meaning.isEmpty() ? cur.label : v.meaning; cred[i] = v.credit; }
+        keepOpen = true;
+        startActivity(new Intent(this, FullscreenActivity.class).putExtra("src", src).putExtra("emb", emb)
+                .putExtra("mean", mean).putExtra("cred", cred).putExtra("i", idx));
+    }
 
     /** Opens the word in the full app (the Trusted Web Activity), not in a separate browser tab; waiting words go along. */
     private void openWord() {
@@ -449,7 +564,7 @@ public class QuickActivity extends Activity {
     @Override protected void onDestroy() {
         if (sr != null) { sr.destroy(); sr = null; }
         release();
-        if (web != null) { web.destroy(); web = null; }
+        for (Item it : items) if (it.web != null) it.web.destroy();
         super.onDestroy();
     }
 }
