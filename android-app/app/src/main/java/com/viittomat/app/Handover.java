@@ -74,7 +74,7 @@ final class Handover {
     }
 
     /**
-     * Adds ?vkfree=<free MB on the data partition>. The page (pwa_patch /*dllow*/) holds back the automatic download when
+     * Adds ?vkfree=<free MB on the data partition>. The page (pwa_patch, block dllow) holds back the automatic download when
      * space is low, because Chrome deletes saved site files under about 2 GB free; a web page can't measure free space.
      */
     static Uri withFree(Context c, Uri u) {
