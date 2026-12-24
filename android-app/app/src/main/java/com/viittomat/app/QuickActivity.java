@@ -652,13 +652,13 @@ public class QuickActivity extends Activity {
                 .putExtra("mean", mean).putExtra("cred", cred).putExtra("d2", d2).putExtra("i", idx));
     }
 
-    /** Opens the word in the full app (the Trusted Web Activity), not in a separate browser tab. Bookmarked words wait for the
-     * next launch from the app icon: the page clears the query of ?sana= links, so ?lisaa= must not ride along. */
+    /** Opens the word in the full app (the Trusted Web Activity), not in a separate browser tab. Bookmarked and seen words
+     * ride along (?lisaa= / ?seen= with ?sana=; the page accepts both together since the fix for version 7). */
     private void openWord() {
         if (cur == null) return;
         Uri u = Uri.parse(SITE).buildUpon().appendQueryParameter("sana", cur.word).appendQueryParameter("from", "pikahaku")
                 .appendQueryParameter("src", "app").appendQueryParameter("av", String.valueOf(BuildConfig.VERSION_CODE)).build();
-        startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(u)
+        startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(Handover.attach(this, u))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
