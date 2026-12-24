@@ -1,5 +1,5 @@
-/* Viittomat service worker, release 335 */
-const SHELL = 'vk-shell-335', MEDIA = 'vk-media', FONTS = 'vk-fonts';
+/* Viittomat service worker, release 336 */
+const SHELL = 'vk-shell-336', MEDIA = 'vk-media', FONTS = 'vk-fonts';
 const SHELL_FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('vk-shell-') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -22,8 +22,9 @@ async function media(e){
   const r = await fetch(req); if (r.ok && r.status === 200) e.waitUntil(c.put(url, r.clone())); return r;
 }
 async function page(req){
-  try { const r = await fetch(req, {cache: 'no-cache'}); if (r.ok) { const c = await caches.open(SHELL); c.put('./index.html', r.clone()); } return r; }
-  catch(err) { return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error(); }
+  const pv = /\/esikatselu\//.test(new URL(req.url).pathname);  // the preview page is never cached as the main page
+  try { const r = await fetch(req, {cache: 'no-cache'}); if (r.ok && !pv) { const c = await caches.open(SHELL); c.put('./index.html', r.clone()); } return r; }
+  catch(err) { if (pv) return Response.error(); return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error(); }
 }
 async function quick(e){  // Puhehaku shortcut: cached page at once, refresh it in the background
   const h = (await caches.match('./index.html')) || (await caches.match('./'));
