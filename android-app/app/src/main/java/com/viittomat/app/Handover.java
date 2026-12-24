@@ -45,12 +45,31 @@ final class Handover {
 
     /** Adds &seen= and &lisaa= to a viittomat.com URL and empties both stores (the app is opening with them). */
     static Uri attach(Context c, Uri u) {
+        Uri r = build(c, u);
+        if (r != u) sent(c, r);
+        return r;
+    }
+
+    /** The URL with the waiting words added; the stores are left as they are. */
+    static Uri build(Context c, Uri u) {
         if (u == null || !"viittomat.com".equals(u.getHost())) return u;
-        Uri.Builder b = u.buildUpon();
         List<String> s = get(c, SEEN), a = get(c, ADD);
-        if (!s.isEmpty() && u.getQueryParameter(SEEN) == null) b.appendQueryParameter(SEEN, TextUtils.join("|", s));
-        if (!a.isEmpty() && u.getQueryParameter(ADD) == null) b.appendQueryParameter(ADD, TextUtils.join("|", a));
-        sp(c).edit().remove(SEEN).remove(ADD).apply();
+        boolean addS = !s.isEmpty() && u.getQueryParameter(SEEN) == null, addA = !a.isEmpty() && u.getQueryParameter(ADD) == null;
+        if (!addS && !addA) return u;
+        Uri.Builder b = u.buildUpon();
+        if (addS) b.appendQueryParameter(SEEN, TextUtils.join("|", s));
+        if (addA) b.appendQueryParameter(ADD, TextUtils.join("|", a));
         return b.build();
+    }
+
+    /** Removes only the words that this URL really carried (a word bookmarked meanwhile keeps waiting). */
+    static void sent(Context c, Uri u) {
+        drop(c, SEEN, u.getQueryParameter(SEEN));
+        drop(c, ADD, u.getQueryParameter(ADD));
+    }
+
+    private static void drop(Context c, String key, String carried) {
+        if (carried == null || carried.isEmpty()) return;
+        for (String w : carried.split("\\|")) put(c, key, w, false);
     }
 }

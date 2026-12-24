@@ -658,8 +658,12 @@ public class QuickActivity extends Activity {
         if (cur == null) return;
         Uri u = Uri.parse(SITE).buildUpon().appendQueryParameter("sana", cur.word).appendQueryParameter("from", "pikahaku")
                 .appendQueryParameter("src", "app").appendQueryParameter("av", String.valueOf(BuildConfig.VERSION_CODE)).build();
-        startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(Handover.attach(this, u))
+        Uri full = Handover.build(this, u);
+        try {
+            startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(full)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            Handover.sent(this, full);  // counted as handed over only once the app really was started
+        } catch (Exception e) { Toast.makeText(this, "Sovellus ei avautunut", Toast.LENGTH_SHORT).show(); return; }
         finish();
     }
 
