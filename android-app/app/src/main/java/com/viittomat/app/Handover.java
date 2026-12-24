@@ -72,4 +72,16 @@ final class Handover {
         if (carried == null || carried.isEmpty()) return;
         for (String w : carried.split("\\|")) put(c, key, w, false);
     }
+
+    /**
+     * Adds ?vkfree=<free MB on the data partition>. The page (pwa_patch /*dllow*/) holds back the automatic download when
+     * space is low, because Chrome deletes saved site files under about 2 GB free; a web page can't measure free space.
+     */
+    static Uri withFree(Context c, Uri u) {
+        if (u == null || !"viittomat.com".equals(u.getHost()) || u.getQueryParameter("vkfree") != null) return u;
+        try {
+            long mb = new android.os.StatFs(c.getFilesDir().getPath()).getAvailableBytes() / (1024L * 1024L);
+            return u.buildUpon().appendQueryParameter("vkfree", String.valueOf(mb)).build();
+        } catch (Exception e) { return u; }
+    }
 }

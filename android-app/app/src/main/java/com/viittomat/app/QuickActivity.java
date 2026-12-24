@@ -660,7 +660,7 @@ public class QuickActivity extends Activity {
                 .appendQueryParameter("src", "app").appendQueryParameter("av", String.valueOf(BuildConfig.VERSION_CODE)).build();
         Uri full = Handover.build(this, u);
         try {
-            startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(full)
+            startActivity(new Intent(this, AppLauncher.class).setAction(Intent.ACTION_VIEW).setData(Handover.withFree(this, full))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
             Handover.sent(this, full);  // counted as handed over only once the app really was started
         } catch (Exception e) { Toast.makeText(this, "Sovellus ei avautunut", Toast.LENGTH_SHORT).show(); return; }
