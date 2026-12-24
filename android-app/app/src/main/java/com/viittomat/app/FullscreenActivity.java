@@ -141,7 +141,7 @@ public class FullscreenActivity extends Activity {
         boolean two = d2[i] && emb[i] == null;
         angle.setVisibility(two && !land ? View.VISIBLE : View.GONE);
         int view = land ? 2 : prefs.getInt("sbview", 0);
-        angle.setText(QuickActivity.ANGLE[view]);
+        angle.setText(QuickActivity.ANGLE_BTN[view]);
         float crop = cred[i] != null && cred[i].toLowerCase().contains("signbank") ? 0f : QuickActivity.CROP;
         if (QuickActivity.fitView(tv, QuickActivity.region(two, crop, view), vw, vh, root.getWidth(), root.getHeight()) == null && vw > 0) root.post(this::fit);
     }

@@ -80,6 +80,8 @@ public class QuickActivity extends Activity {
     private boolean lefty;
     /** Signbank two-angle clips: 0 = front view (default, like the app), 1 = side view, 2 = both. */
     static final String[] ANGLE = {"Etukuva", "Sivukuva", "Molemmat"};
+    /** Button text (Jouko 24.12.): short word + a small arrow to the right, since the side view sits right of the front view. */
+    static final String[] ANGLE_BTN = {"etu ›", "sivu ›", "molemmat ›"};
     private int sbview;
     private LinearLayout card, top, bottom;
     private Button open, mic, swap;
@@ -503,7 +505,7 @@ public class QuickActivity extends Activity {
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP | Gravity.END); fp.setMargins(0, dp(6), dp(6), 0);
         it.box.addView(fs, fp);
         if (v.d2) {  // small angle tab at the middle of the video's side edge (left-handed: left edge), like the app
-            it.angle = button(ANGLE[sbview], 0x8c000000, Color.WHITE, 12); it.angle.setTypeface(null, Typeface.NORMAL);
+            it.angle = button(ANGLE_BTN[sbview], 0x8c000000, Color.WHITE, 12); it.angle.setTypeface(null, Typeface.NORMAL);
             it.angle.setPadding(dp(8), 0, dp(8), 0); it.angle.setBackground(round(0x8c000000, 10));
             it.angle.setContentDescription("Kuvakulma");
             it.angle.setOnClickListener(x -> nextAngle());
@@ -603,7 +605,7 @@ public class QuickActivity extends Activity {
         sbview = (sbview + 1) % 3;
         prefs.edit().putInt("sbview", sbview).apply();
         for (Item it : items) if (it.v.d2) {
-            it.angle.setText(ANGLE[sbview]);
+            it.angle.setText(ANGLE_BTN[sbview]);
             ViewGroup.LayoutParams p = it.box.getLayoutParams(); p.height = boxHeight(it); it.box.setLayoutParams(p);
             fit(it);
         }
