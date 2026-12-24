@@ -81,7 +81,7 @@ public class QuickActivity extends Activity {
     /** Signbank two-angle clips: 0 = front view (default, like the app), 1 = side view, 2 = both. */
     static final String[] ANGLE = {"Etukuva", "Sivukuva", "Molemmat"};
     /** Button text (Jouko 24.12.): short word + a small arrow to the right, since the side view sits right of the front view. */
-    static final String[] ANGLE_BTN = {"etu ›", "sivu ›", "molemmat ›"};
+    static final String[] ANGLE_BTN = {"Etu", "Sivu", "Molemmat"};  // + arrow_forward icon after the text, as on the page (Versio 309)
     private int sbview;
     private LinearLayout card, top, bottom;
     private Button open, mic, swap;
@@ -505,11 +505,12 @@ public class QuickActivity extends Activity {
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP | Gravity.END); fp.setMargins(0, dp(6), dp(6), 0);
         it.box.addView(fs, fp);
         if (v.d2) {  // small angle tab at the middle of the video's side edge (left-handed: left edge), like the app
-            it.angle = button(ANGLE_BTN[sbview], 0x8c000000, Color.WHITE, 12); it.angle.setTypeface(null, Typeface.NORMAL);
-            it.angle.setPadding(dp(8), 0, dp(8), 0); it.angle.setBackground(round(0x8c000000, 10));
+            it.angle = button(ANGLE_BTN[sbview], 0x99000000, Color.WHITE, 12);
+            it.angle.setPadding(dp(10), 0, dp(8), 0); it.angle.setBackground(round(0x99000000, 10));
+            angleIcon(it.angle, this);
             it.angle.setContentDescription("Kuvakulma");
             it.angle.setOnClickListener(x -> nextAngle());
-            FrameLayout.LayoutParams ap = new FrameLayout.LayoutParams(-2, dp(30), Gravity.CENTER_VERTICAL | (lefty ? Gravity.START : Gravity.END));
+            FrameLayout.LayoutParams ap = new FrameLayout.LayoutParams(-2, dp(32), Gravity.CENTER_VERTICAL | (lefty ? Gravity.START : Gravity.END));
             ap.setMarginStart(dp(4)); ap.setMarginEnd(dp(4));
             it.box.addView(it.angle, ap);
         }
@@ -598,6 +599,14 @@ public class QuickActivity extends Activity {
         Matrix m = new Matrix(); m.setScale(sx, 1f); m.postTranslate(-r[0] * tw * sx, 0);
         tv.setTransform(m);
         return new int[]{tw, th};
+    }
+
+    /** The arrow points right also for left-handed users (the side view is right of the front view). */
+    static void angleIcon(Button b, android.content.Context c) {
+        android.graphics.drawable.Drawable d = c.getDrawable(R.drawable.ic_arrow_fwd);
+        b.setCompoundDrawablesWithIntrinsicBounds(null, null, d, null);
+        b.setCompoundDrawablePadding(Math.round(4 * c.getResources().getDisplayMetrics().density));
+        b.setTextDirection(View.TEXT_DIRECTION_LTR); b.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
     }
 
     /** Angle button: Etukuva → Sivukuva → Molemmat, for all two-angle clips (remembered). */

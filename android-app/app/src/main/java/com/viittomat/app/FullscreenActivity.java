@@ -81,7 +81,7 @@ public class FullscreenActivity extends Activity {
         FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END); xl.setMargins(0, dp(16), dp(16), 0);
         root.addView(x, xl);
         // angle button for Signbank two-angle clips (portrait only; landscape shows the whole clip, like the app)
-        angle = new Button(this); angle.setAllCaps(false); angle.setTextColor(Color.WHITE); angle.setTextSize(14);
+        angle = new Button(this); angle.setAllCaps(false); angle.setTextColor(Color.WHITE); angle.setTextSize(14); angle.setTypeface(null, android.graphics.Typeface.BOLD); QuickActivity.angleIcon(angle, this);
         GradientDrawable ag = new GradientDrawable(); ag.setColor(0x8c000000); ag.setCornerRadius(dp(18)); angle.setBackground(ag); angle.setStateListAnimator(null);
         angle.setPadding(dp(14), 0, dp(14), 0); angle.setMinWidth(0); angle.setMinimumWidth(0); angle.setMinHeight(0); angle.setMinimumHeight(0);
         angle.setOnClickListener(v -> { prefs.edit().putInt("sbview", (prefs.getInt("sbview", 0) + 1) % 3).apply(); fit(); });
