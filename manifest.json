@@ -3,9 +3,8 @@
  "short_name": "Viittomat",
  "start_url": "./",
  "scope": "./",
- "display": "fullscreen",
+ "display": "standalone",
  "display_override": [
-  "fullscreen",
   "standalone"
  ],
  "orientation": "any",

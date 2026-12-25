@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Tallennustesti</title>
+<style>body{font:18px/1.45 system-ui,sans-serif;margin:0;padding:16px;background:#ffe9a8;color:#1d1b1a}main{max-width:560px;margin:0 auto}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 22px;margin:6px 6px 6px 0;background:#c2461f;color:#fff;min-height:48px}
+li{margin:6px 0}.ok{color:#1d6b2f;font-weight:700}.no{color:#a8201a;font-weight:700}.box{background:#fff;border-radius:14px;padding:12px 16px;margin:12px 0}</style></head>
+<body><main>
+<h1>Tallennustesti</h1>
+<p>Tällä sivulla voi kokeilla, mitkä sovelluksen tallennuspaikat säilyvät, kun puhelimen tilaa siivotaan (esimerkiksi Optimise).</p>
+<ol><li>Paina <b>Tallenna merkit</b>.</li><li>Paina puhelimen <b>Optimise</b>-painiketta.</li><li>Avaa tämä sivu uudelleen ja paina <b>Tarkista</b>.</li></ol>
+<button id="save">Tallenna merkit</button><button id="check">Tarkista</button>
+<div class="box" id="out">Ei vielä tarkistettu.</div>
+<p style="font-size:15px">Merkit ovat pieniä testitietoja. Ne eivät vaikuta sovellukseen, ja ne poistuvat painikkeella <button id="clean" style="background:#666;padding:6px 14px;min-height:36px;font-size:15px">Poista merkit</button></p>
+</main>
+<script>
+const out = document.getElementById('out'), M = 'merkki-' , S = '1';
+const idb = (mode, fn) => new Promise((res, rej) => { const r = indexedDB.open('vk-testi', 1); r.onupgradeneeded = () => r.result.createObjectStore('m');
+  r.onsuccess = () => { const t = r.result.transaction('m', mode), st = t.objectStore('m'), q = fn(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }; r.onerror = () => rej(r.error); });
+async function save(){
+  const at = new Date().toLocaleString('fi-FI'); localStorage.setItem('vk-testi', at);
+  try { await idb('readwrite', st => st.put(at, 'm')); } catch(e) {}
+  try { const c = await caches.open('vk-testi'); await c.put('/testimerkki', new Response(at)); } catch(e) {}
+  try { const d = await navigator.storage.getDirectory(), f = await d.getFileHandle('vk-testi.txt', {create: true}), w = await f.createWritable(); await w.write(at); await w.close(); } catch(e) {}
+  try { if (navigator.storage.persist) await navigator.storage.persist(); } catch(e) {}
+  await check(); }
+async function check(){
+  const row = (name, v) => `<li>${name}: ${v ? '<span class="ok">tallessa</span> (' + v + ')' : '<span class="no">poistunut</span>'}</li>`;
+  let ls = null, ix = null, cs = null, op = null, media = 0, per = '?', est = '';
+  try { ls = localStorage.getItem('vk-testi'); } catch(e) {}
+  try { ix = await idb('readonly', st => st.get('m')); } catch(e) {}
+  try { if (await caches.has('vk-testi')){ const r = await (await caches.open('vk-testi')).match('/testimerkki'); cs = r ? await r.text() : null; } } catch(e) {}
+  try { const d = await navigator.storage.getDirectory(), f = await d.getFileHandle('vk-testi.txt'); op = await (await f.getFile()).text(); } catch(e) {}
+  try { if (await caches.has('vk-media')) media = (await (await caches.open('vk-media')).keys()).length; } catch(e) {}
+  try { per = (await navigator.storage.persisted()) ? 'kyllä' : 'ei'; } catch(e) {}
+  try { const e = await navigator.storage.estimate(); est = Math.round((e.usage || 0) / 1048576) + ' Mt'; } catch(e) {}
+  out.innerHTML = '<ul>' + row('Asetukset ja listat (localStorage)', ls) + row('Tietokanta (IndexedDB)', ix) + row('Välimuisti (Cache Storage, videoiden paikka)', cs) + row('Tiedostot (OPFS)', op) + '</ul>'
+    + `<p>Sovelluksen tallennettuja kuvia ja videoita: ${media}. Sivuston tallennustila yhteensä: ${est}. Suojattu tallennus myönnetty: ${per}.</p><p style="font-size:15px">Tarkistettu ${new Date().toLocaleString('fi-FI')}</p>`; }
+async function clean(){ try { localStorage.removeItem('vk-testi'); indexedDB.deleteDatabase('vk-testi'); await caches.delete('vk-testi'); const d = await navigator.storage.getDirectory(); await d.removeEntry('vk-testi.txt'); } catch(e) {} await check(); }
+document.getElementById('save').onclick = save; document.getElementById('check').onclick = check; document.getElementById('clean').onclick = clean;
+</script></body></html>

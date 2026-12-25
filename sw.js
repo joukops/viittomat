@@ -1,5 +1,5 @@
-/* Viittomat service worker, release 372 */
-const SHELL = 'vk-shell-372', MEDIA = 'vk-media', FONTS = 'vk-fonts';
+/* Viittomat service worker, release 373 */
+const SHELL = 'vk-shell-373', MEDIA = 'vk-media', FONTS = 'vk-fonts';
 const SHELL_FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('vk-shell-') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -23,7 +23,7 @@ async function media(e){
   const r = await fetch(req); if (r.ok && r.status === 200) e.waitUntil(c.put(url, r.clone())); return r;
 }
 async function page(req){
-  const pv = /\/esikatselu\//.test(new URL(req.url).pathname);  // the preview page is never cached as the main page
+  const pv = /\/esikatselu\/|\/tallennustesti(\.html)?$/.test(new URL(req.url).pathname);  // the preview page is never cached as the main page
   try { const r = await fetch(req, {cache: 'no-cache'}); if (r.ok && !pv) { const c = await caches.open(SHELL); c.put('./index.html', r.clone()); } return r; }
   catch(err) { if (pv) return Response.error(); return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error(); }
 }
