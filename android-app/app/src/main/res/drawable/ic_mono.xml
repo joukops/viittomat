@@ -1,4 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- the V of the app icon, for themed (monochrome) icons on Android 13+ -->
-    <path android:fillColor="#FF000000" android:pathData="M35,34h11l8,24l8,-24h11l-14,40h-10z" />
-</vector>
