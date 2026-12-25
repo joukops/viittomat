@@ -1,5 +1,5 @@
-/* Viittomat service worker, release 360 */
-const SHELL = 'vk-shell-360', MEDIA = 'vk-media', FONTS = 'vk-fonts';
+/* Viittomat service worker, release 364 */
+const SHELL = 'vk-shell-364', MEDIA = 'vk-media', FONTS = 'vk-fonts';
 const SHELL_FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('vk-shell-') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -15,6 +15,7 @@ async function media(e){
   const req = e.request, url = req.url.split('#')[0], c = await caches.open(MEDIA);
   const hit = await c.match(url);
   if (hit) return fromCacheRange(req, hit);
+  if (req.headers.get('x-vk-dl')) return fetch(req);  /*dlonce*/ // the download in Asetukset saves this file itself
   if (req.headers.get('range')){  // video: answer from the network now, keep the whole file for next time
     e.waitUntil(fetch(url).then(r => r.ok && r.status === 200 ? c.put(url, r) : null).catch(() => {}));
     return fetch(req);
