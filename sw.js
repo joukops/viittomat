@@ -1,9 +1,10 @@
-/* Viittomat service worker, release 373 */
-const SHELL = 'vk-shell-373', MEDIA = 'vk-media', FONTS = 'vk-fonts';
+/* Viittomat service worker, release 375 */
+const SHELL = 'vk-shell-375', MEDIA = 'vk-media', FONTS = 'vk-fonts';
 const SHELL_FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('vk-shell-') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const isMedia = u => /\/(img|video)\/[^/]+$/.test(u.pathname);
+/*nohtml*/ const goodMedia = r => r.ok && r.status === 200 && !/text\/html/i.test(r.headers.get('Content-Type') || '');  // a host that answers a missing file with the main page (200, HTML) must never be saved as a picture or video
 async function fromCacheRange(req, res){
   const range = req.headers.get('range'); if (!range) return res;
   const buf = await res.arrayBuffer(), m = /bytes=(\d*)-(\d*)/.exec(range), size = buf.byteLength;
@@ -13,14 +14,15 @@ async function fromCacheRange(req, res){
 }
 async function media(e){
   const req = e.request, url = req.url.split('#')[0], c = await caches.open(MEDIA);
-  const hit = await c.match(url);
+  let hit = await c.match(url);
+  if (hit && /text\/html/i.test(hit.headers.get('Content-Type') || '')){ await c.delete(url); hit = null; }  /*nohtml*/ // heal: an HTML page saved earlier as media is dropped and fetched again
   if (hit) return fromCacheRange(req, hit);
   if (req.headers.get('x-vk-dl')) return fetch(req);  /*dlonce*/ // the download in Asetukset saves this file itself
   if (req.headers.get('range')){  // video: answer from the network now, keep the whole file for next time
-    e.waitUntil(fetch(url).then(r => r.ok && r.status === 200 ? c.put(url, r) : null).catch(() => {}));
+    e.waitUntil(fetch(url).then(r => goodMedia(r) ? c.put(url, r) : null).catch(() => {}));
     return fetch(req);
   }
-  const r = await fetch(req); if (r.ok && r.status === 200) e.waitUntil(c.put(url, r.clone())); return r;
+  const r = await fetch(req); if (goodMedia(r)) e.waitUntil(c.put(url, r.clone())); return r;
 }
 async function page(req){
   const pv = /\/esikatselu\/|\/tallennustesti(\.html)?$/.test(new URL(req.url).pathname);  // the preview page is never cached as the main page
