@@ -40,11 +40,8 @@ input{font:inherit;width:100%;min-height:48px;padding:0 12px;border:1px solid va
 
 <section>
 <h2>Instagram</h2>
-<p>Tili <a href="https://www.instagram.com/muumiviittomia/">muumiviittomia</a>. Avaa siellä yksi video, valitse Jaa ja Kopioi linkki, ja liitä linkki tähän.</p>
-<form id="f"><label for="u">Videon linkki</label><input id="u" type="text" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/…">
-<button>Näytä video</button></form>
-<p class="err" id="e" role="alert"></p>
-<div id="ig"></div>
+<p>Instagram ei salli muumiviittomia-tilin videoiden näyttämistä muilla sivuilla. Videon voi avata vain Instagramissa.</p>
+<p><a href="https://www.instagram.com/p/BgD2v8Sg_4M/">Avaa Muumipeikon viittoma Instagramissa</a></p>
 </section>
 </main>
 <script>
@@ -61,19 +58,6 @@ document.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
     $('ylen').textContent = '';
   } catch { $('ylen').textContent = 'Ylen soitin ei latautunut.'; }
 });
-
-$('f').onsubmit = async ev => {
-  ev.preventDefault(); $('e').textContent = '';
-  const m = $('u').value.match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]+)/);
-  if (!m) { $('e').textContent = 'Linkissä pitää olla instagram.com/p/… tai instagram.com/reel/…'; return; }
-  const url = `https://www.instagram.com/${m[1]}/${m[2]}/`;
-  const box = document.createElement('div'), q = document.createElement('blockquote'), a = document.createElement('a');
-  q.className = 'instagram-media'; q.dataset.instgrmPermalink = url; q.dataset.instgrmVersion = '14';
-  q.style.cssText = 'margin:0;width:100%;min-width:0'; a.href = url; a.textContent = 'Avaa Instagramissa';
-  q.append(a); box.append(q); $('ig').prepend(box); $('u').value = '';
-  try { if (window.instgrm) instgrm.Embeds.process(); else await load('https://www.instagram.com/embed.js'); }
-  catch { $('e').textContent = 'Instagramin upotus ei latautunut.'; }
-};
 </script>
 </body>
 </html>
