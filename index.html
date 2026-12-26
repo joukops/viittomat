@@ -16,16 +16,13 @@ p{margin:0 0 12px}.mut{color:var(--mut);font-size:15px}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:18px 0}
 button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;border-radius:10px;background:var(--btn);color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-input{font:inherit;width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);margin:4px 0 10px}
-#yle:not(:empty){aspect-ratio:16/9;margin-top:4px}
-#ig>div{margin-top:14px}#ig iframe{min-width:0!important;width:100%!important}
-.err{color:#b3261e;font-weight:600}@media (prefers-color-scheme:dark){.err{color:#ffb4ab}}
+#yle iframe{display:block;width:100%;aspect-ratio:16/9;margin-top:4px;border:0}
 </style>
 </head>
 <body>
 <main>
 <h1>Muumiviittomien upotuskokeilu</h1>
-<p class="mut">Kokeilusivu, joka ei kuulu sovellukseen. Videot tulevat suoraan Yle Areenasta ja Instagramista vasta, kun painat nappia. Silloin myös niiden evästeet tulevat käyttöön.</p>
+<p class="mut">Kokeilusivu, joka ei kuulu sovellukseen. Video tulee suoraan Yle Areenasta vasta, kun painat nappia. Silloin myös Ylen evästeet voivat tulla käyttöön.</p>
 
 <section>
 <h2>Yle Areena</h2>
@@ -34,7 +31,6 @@ input{font:inherit;width:100%;min-height:48px;padding:0 12px;border:1px solid va
 <button data-s="0">Alusta</button><button data-s="20">Kohdasta 20 s</button><button data-s="45">Kohdasta 45 s</button>
 </div>
 <div id="yle"></div>
-<p class="mut" id="ylen" role="status"></p>
 <p class="mut"><a href="https://arenan.yle.fi/1-77189959">Avaa Areenassa</a></p>
 </section>
 
@@ -46,17 +42,10 @@ input{font:inherit;width:100%;min-height:48px;padding:0 12px;border:1px solid va
 </main>
 <script>
 const $ = id => document.getElementById(id);
-function load(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); }
-
-document.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
-  $('ylen').textContent = 'Ladataan…';
-  try {
-    if (!window.ylePlayer) await load('https://player-v2.yle.fi/embed.js');
-    $('yle').replaceChildren();
-    const el = document.createElement('div'); $('yle').append(el);
-    await ylePlayer.render({element: el, props: {id: '1-77270997', seek: +b.dataset.s, language: 'fin'}});
-    $('ylen').textContent = '';
-  } catch { $('ylen').textContent = 'Ylen soitin ei latautunut.'; }
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+  const f = document.createElement('iframe');
+  f.title = 'Yle Areena: muumihahmojen viittomanimet'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+  f.src = 'yle.html?s=' + b.dataset.s; $('yle').replaceChildren(f);
 });
 </script>
 </body>

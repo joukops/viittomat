@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Yle Areena</title>
+<!-- Only Yle's player lives here, so no other page's styles can reach inside it. ?s=20 starts at 20 seconds. -->
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}#yle-frame{height:100%}#yle-note{margin:0;padding:16px;color:#fff;font:16px/1.4 system-ui,sans-serif}</style>
+</head>
+<body>
+<div id="yle-frame"></div>
+<script src="https://player-v2.yle.fi/embed.js"></script>
+<script>
+const box = document.getElementById('yle-frame'), fail = () => { box.innerHTML = '<p id="yle-note">Ylen soitin ei latautunut.</p>'; };
+const s = Math.max(0, Math.min(74, parseInt(new URLSearchParams(location.search).get('s'), 10) || 0));
+if (window.ylePlayer) Promise.resolve(ylePlayer.render({element: box, props: {id: '1-77270997', seek: s, language: 'fin'}})).catch(fail); else fail();
+</script>
+</body>
+</html>
