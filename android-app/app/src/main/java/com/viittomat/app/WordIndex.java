@@ -29,6 +29,8 @@ final class WordIndex {
     private static final Locale FI = new Locale("fi");
     /** Run on the main thread after a fresh list arrives. */
     static volatile Runnable onFresh;
+    /** Newest Viittomat app versionCode offered on viittomat.com (pikahaku.json "app"); 0 = unknown. */
+    static volatile int app = 0;
 
     static void load(Context c) {
         File f = new File(c.getFilesDir(), "pikahaku.json");
@@ -76,7 +78,7 @@ final class WordIndex {
         Map<String, String> al = new HashMap<>();
         JSONObject ao = o.optJSONObject("alias");
         if (ao != null) for (java.util.Iterator<String> it = ao.keys(); it.hasNext(); ) { String k = it.next(); al.put(norm(k), norm(ao.getString(k))); }
-        words = w; alias = al;
+        words = w; alias = al; app = o.optInt("app", 0);
     }
 
     static String norm(String s) {

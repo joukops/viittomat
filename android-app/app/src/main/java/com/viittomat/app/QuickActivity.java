@@ -87,6 +87,7 @@ public class QuickActivity extends Activity {
     private Button open, mic, swap;
     private ImageButton mark, find;
     private View spacer;
+    private Button upd;
     private EditText field;
     private LinearLayout chips;
     private HorizontalScrollView chipScroll;
@@ -181,6 +182,13 @@ public class QuickActivity extends Activity {
             Toast.makeText(this, lefty ? "Vasenkätinen asettelu" : "Oikeakätinen asettelu", Toast.LENGTH_SHORT).show(); });
         top.addView(swap, new LinearLayout.LayoutParams(dp(40), dp(36)));
         top.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
+        // "Päivitä sovellus" when viittomat.com offers a newer APK (pikahaku.json "app"); until Google Play takes over updates
+        upd = button("Päivitä sovellus", 0xfffbe3da, INK, 13); upd.setTypeface(null, Typeface.NORMAL); upd.setPadding(dp(10), 0, dp(10), 0);
+        upd.setOnClickListener(v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE + "viittomat-android.apk")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} finish(); });
+        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(-2, dp(32)); ul.setMarginEnd(dp(6));
+        top.addView(upd, ul);
+        showUpdate();
+        WordIndex.onFresh = this::showUpdate;
         top.addView(mark, new LinearLayout.LayoutParams(dp(44), dp(40)));
         card.addView(top);
 
@@ -252,6 +260,8 @@ public class QuickActivity extends Activity {
         applyHand();
         showWord(null);
     }
+
+    private void showUpdate() { if (upd != null) upd.setVisibility(WordIndex.app > BuildConfig.VERSION_CODE ? View.VISIBLE : View.GONE); }
 
     /** Left-handed = the top and bottom rows run right to left (Kuuntele on the left edge). */
     private void applyHand() {
@@ -668,6 +678,7 @@ public class QuickActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (WordIndex.onFresh != null) WordIndex.onFresh = null;
         if (sr != null) { sr.destroy(); sr = null; }
         release();
         for (Item it : items) if (it.web != null) it.web.destroy();
