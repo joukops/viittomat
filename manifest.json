@@ -13,25 +13,25 @@
  "lang": "fi",
  "icons": [
   {
-   "src": "icon-192.png",
+   "src": "icon-192.png?v=c8ef63bc",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-512.png",
+   "src": "icon-512.png?v=88912b86",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-maskable-192.png",
+   "src": "icon-maskable-192.png?v=cd672d54",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "maskable"
   },
   {
-   "src": "icon-maskable-512.png",
+   "src": "icon-maskable-512.png?v=eb7ace92",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
