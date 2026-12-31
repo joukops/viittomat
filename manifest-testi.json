@@ -1,0 +1,56 @@
+{
+ "name": "Viittomat TESTI",
+ "short_name": "Viittomat TESTI",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "display_override": [
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#ffe9a8",
+ "theme_color": "#7a2bd6",
+ "lang": "fi",
+ "icons": [
+  {
+   "src": "icon-testi-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-testi-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-testi-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-testi-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "prefer_related_applications": false,
+ "shortcuts": [
+  {
+   "name": "Puhehaku",
+   "short_name": "Puhehaku",
+   "description": "Sano sana, niin sen viittoma näkyy",
+   "url": "./?puhe=1",
+   "icons": [
+    {
+     "src": "icon-mic-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
+}
