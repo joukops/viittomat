@@ -5842,7 +5842,7 @@ function jrFill(h, w, e, signs){
     /*eargrow*/ // owner 2026-12-29: how open each part is (--g 0..1) follows the scroll itself over 90 px around the line where the lit ear changes, so the finger sets the pace. The looks draw the symbol's size and the blue line from it.
     { const S = secs(), f = S.map((s, i) => { const d = topOf(s) - y, R = i ? 90 : Math.max(20, Math.min(90, d + 45 + sc.scrollTop)), v = Math.max(0, Math.min(1, 1 - (d + 45) / R)); return still.matches && !document.documentElement.classList.contains('motionon') ? +(d <= 0) : v; });
       if (f.length && sc.scrollTop <= 2) f.fill(0);
-      const g = {w: 1 - (f[0] || 0)}; S.forEach((s, i) => { g[s[0]] = f[i] * (1 - (f[i + 1] || 0)); });
+      const g = {w: 1 - (f[0] || 0)}; S.forEach((s, i) => { g[s[0]] = f[i] * (1 - (f[i + 1] || 0)); }); if (document.documentElement.classList.contains('kv0')){ g.w = Math.min(1, g.w + (g.v || 0)); if (on === 'v') on = 'w'; }
       for (const b of row.querySelectorAll('.jear')){ const v = String(Math.round((g[b.dataset.jr] || 0) * 50) / 50); if (b.style.getPropertyValue('--g') !== v) b.style.setProperty('--g', v); } }
     for (const b of row.querySelectorAll('.jear')) if ((b.dataset.jr === on) !== b.hasAttribute('aria-current')) b.dataset.jr === on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -5892,9 +5892,9 @@ function wordView(w, key){
   const beside = (ws.p || ws.s) && !(ws.p && ws.s && !wSide()) && !(vids.length && wlOrder().filter(k => k === 'v' || ws[k])[0] === 'v'); /*jword: share and bookmark beside the pictures*/
   return jrFill(`<div class="top wtop"><button class="back" data-go="up" aria-label="Takaisin">${ico.back}</button></div>
     <div class="nav">
-      <button class="arrow" data-step="${esc(prev||'')}" data-list="${esc(key||'')}" ${prev?'':'disabled'} aria-label="Edellinen">${ico.back}</button>
+      <button class="arrow" data-step="${esc(prev||'')}" data-lab="${prev ? esc(jrName(svEntry(prev))) : ''}" data-list="${esc(key||'')}" ${prev?'':'disabled'} aria-label="Edellinen">${ico.back}</button>
       ${jrWord(w, e)}
-      <button class="arrow" data-step="${esc(next||'')}" data-list="${esc(key||'')}" ${next?'':'disabled'} aria-label="Seuraava">${ico.next}</button>
+      <button class="arrow" data-step="${esc(next||'')}" data-lab="${next ? esc(jrName(svEntry(next))) : ''}" data-list="${esc(key||'')}" ${next?'':'disabled'} aria-label="Seuraava">${ico.next}</button>
       <!--jrow-->
     </div>
     ${jrTop(w, e, beside)}
@@ -10751,6 +10751,21 @@ html.kt1 body.wordv #app .wl>.word{transition:height .28s ease,opacity .28s ease
 html.kt1.ka2 body.wordv #app .wl:has(>.word){transition:margin .28s ease,padding .28s ease}html.kt1.ka2:not(.kto) body.wordv #app .wl:has(>.word){margin-top:-16px;padding-top:0}
 html.kt1:not(.kto) body.wordv #app .wl>.word{height:0!important;min-height:0!important;opacity:0;visibility:hidden;margin-block:0!important;padding-block:0!important}
 @media(prefers-reduced-motion:reduce){.kch,html.kt1 body.wordv #app .wl,html.kt1 body.wordv #app .wl>.word{transition:none!important}}
+/* kv0: no orange hand: the word goes to the same place, so the word keeps the line while its signs are in view (the mark() change is in build_trial.py); the others get 48 px each */
+html.kv0 body.wordv #app .jear.j-v{display:none!important}
+@media(max-width:620px){html.kv0.kb1:root body.wordv #app>.wtop+.nav .jear:not(.j-w){width:48px!important}html.kv0.kb1:root body.wordv #app>.nav>.bm.inl{width:46px}}
+/* kt2: nothing said twice. The meaning line goes when it is only the page's own word (kept for screen readers); the sentence part's subtitle repeats heading + source; Käsipuhe's second sentence repeats its heading; Lisätietoa repeats the meaning and points to what the top symbol opens */
+html.kt2:not([lang=sv]) body.wordv #app .suuse>.sui,html.kt2 body.wordv #app .kpi .k2x,html.kt2 body.wordv #app .sgrow>span>b,html.kt2 body.wordv #app .xi .k2x{display:none}
+html.kt2 body.wordv #app .videos>div:not(.ocfull)>.mean.k2x{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0!important;margin:0!important;border:0}
+html.kt2 body.wordv #app .videos>div:not(.ocfull)>.mean.k2x~.cr{border-top:0!important}
+html.kt2:not([lang=sv]) body.wordv #app .suuse>h2{margin-bottom:10px}
+/* kn1: previous / next as one quiet row with the neighbour words; kn2: none */
+html.kn2 body.wordv #app .wnav2{display:none!important}
+html.kn1:root body.wordv #app .wnav2{justify-content:space-between;gap:16px;margin:18px 0 4px}
+html.kn1:root body.wordv #app .wnav2 .arrow{flex:0 1 auto!important;min-width:0;height:auto!important;min-height:48px;padding:4px 2px;border:0;border-radius:10px;background:none!important;box-shadow:none!important;color:var(--soft)!important;font-weight:600;font-size:min(calc(15px*var(--fsc,1)),21px);zoom:1}
+html.kn1:root body.wordv #app .wnav2 .arrow[disabled]{visibility:hidden!important}
+html.kn1:root body.wordv #app .wnav2 .arrow svg{width:16px!important;height:16px!important}
+html.kn1:root body.wordv #app .wnav2 .arrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #kmsg{position:fixed;z-index:88;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 82px);display:flex;align-items:center;gap:6px;padding:2px 6px 2px 16px;min-height:44px;padding-inline-end:16px;border-radius:14px;background:#1d2140;color:#fff;font:600 15px/1.3 Nunito,system-ui,sans-serif;box-shadow:0 6px 20px #0005;white-space:nowrap}
 #kmsg:empty{display:none}#kmsg button{min-height:44px;padding:0 12px;border:0;background:none;color:#a9c4ff;font:800 15px Nunito,system-ui,sans-serif}
 .vktip{display:none!important}
@@ -10766,7 +10781,7 @@ body:has(.rotfs,.ocfull) :is(#kpan,#ktab){display:none}
 <script>/*vfocus trial*/(() => {
   const R = document.documentElement, B = document.body, KA = 'kokeilu2-ilme', KD = 'kokeilu2-soi';
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch(e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} };
-  const S = {a: get(KA, '2'), d: get(KD, '1'), h: get('kokeilu2-otsikko', '0'), b: get('kokeilu2-kirja', '1')};
+  const S = {a: get(KA, '2'), d: get(KD, '1'), h: '0', b: '1', v: get('kokeilu2-pallo', '0'), t: get('kokeilu2-tekstit', '1'), n: get('kokeilu2-nuolet', '1')};
   const pan = document.createElement('div'); pan.id = 'kpan'; pan.setAttribute('role', 'group'); pan.setAttribute('aria-label', 'Kokeilu');
   const ws = () => { try { const x = localStorage.getItem('vk-wshow'); return x === null || /[ps]/.test(x) ? '1' : '0'; } catch(e) { return '1'; } }; S.p = ws() === '0' ? '0' : get('kokeilu2-kuvat', '1');
   // these two need the page drawn again: same word, panel open
@@ -10779,20 +10794,26 @@ body:has(.rotfs,.ocfull) :is(#kpan,#ktab){display:none}
     if (has) j.setAttribute('aria-expanded', String(open())); else j.removeAttribute('aria-expanded'); };
   document.addEventListener('click', e => { const j = e.target.closest && e.target.closest('#app>.nav .j-w'); if (!j || S.p !== '1' || !j.querySelector('.kch') || document.getElementById('scroller').scrollTop > 8) return; e.preventDefault(); e.stopPropagation(); put('kokeilu2-auki', open() ? '0' : '1'); fold(); }, true);
   const SM = new Map(SHY.map(x => [x.replace('|', ''), x.replace('|', '\u00AD')]));
-  const lift = () => { if (B.classList.contains('wordv')) fold(); if (S.b === '0' || !B.classList.contains('wordv')) return; const nav = document.querySelector('#app>.wtop+.nav'); if (!nav) return;
+  const norm = x => x.replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const dry = () => { const big = document.querySelector('#app>.nav .j-w .big'); if (!big) return; const w = norm(big.textContent);
+    document.querySelectorAll('#app .videos>div').forEach(d => { const m = d.querySelector(':scope>.mean'); if (m) m.classList.toggle('k2x', !m.querySelector('button') && norm(m.textContent) === w);
+      const f = m && m.querySelector('.mb'), x = d.querySelector(':scope>.xi .xb'); if (x){ const t = x.querySelector(':scope>.xt'), l = x.querySelector(':scope>.xl'); const same = f && t && norm(t.textContent) === norm(f.dataset.full || ''), more = [...x.children].some(c => c !== t && c !== l && !c.matches('.xcr')); if (same && more) t.classList.add('k2x'); if (l && more) l.classList.add('k2x'); } });
+    document.querySelectorAll('#app .kpi>span').forEach(s => { const b = s.querySelector('b'); if (b && b.nextSibling && b.nextSibling.nodeType === 3){ const q = document.createElement('span'); q.className = 'k2x'; q.textContent = b.nextSibling.textContent; b.nextSibling.replaceWith(q); } });
+    document.querySelectorAll('#app .wnav2 .arrow').forEach((a, i) => { const s = a.querySelector('span'), e = a.dataset.lab; if (!s || !e) return; if (!s.dataset.o) s.dataset.o = s.textContent; a.setAttribute('aria-label', s.dataset.o + ': ' + e); const t = S.n === '1' ? e : s.dataset.o; if (s.textContent !== t) s.textContent = t; }); };
+  const lift = () => { if (B.classList.contains('wordv')){ fold(); dry(); } if (S.b === '0' || !B.classList.contains('wordv')) return; const nav = document.querySelector('#app>.wtop+.nav'); if (!nav) return;
     const bm = document.querySelector('#app .jact .bm.inl'); if (bm){ nav.querySelectorAll(':scope>.bm').forEach(x => x.remove()); nav.append(bm); }
     const g = nav.querySelector('.j-w .big'), t = g && SM.get(g.textContent.trim()); if (t) g.textContent = t;
     const sh = document.querySelector('#app .jact .wshare'); let k = document.querySelector('#app .knwr'); const q = document.querySelector('#app>.wnav2'); if (!k && sh && q){ k = document.createElement('div'); k.className = 'knwr'; q.before(k); } if (k && sh && !k.querySelector('.kshare')){ const n = document.createElement('button'); n.type = 'button'; n.className = 'kshare wshare'; n.dataset.wshare = sh.dataset.wshare; n.setAttribute('aria-label', sh.getAttribute('aria-label')); n.innerHTML = sh.innerHTML + '<span>Jaa</span>'; k.append(n); } };
   new MutationObserver(lift).observe(document.getElementById('app'), {childList: true, subtree: true}); lift();
   const row = (k, t, o) => `<p>${t}</p><div class="r">${o.map((x, i) => !x ? '' : `<button type="button" data-${k}="${i}">${x}</button>`).join('')}</div>`;
-  pan.innerHTML = row('a', 'Sivun ilme', ['Nykyinen', '', 'Uusi']) + row('d', 'Muu sivu, kun video soi', ['Ei himmene', 'Haalistuu']) + row('h', 'Pieni "Viittomat"-otsikko videon yllä', ['Pois', 'Näkyy']) + row('b', 'Kirjanmerkki ja jako', ['Kuvien vieressä', 'Kulmassa, jako lopussa']) + row('p', 'Kuva ja viittomakuva', ['Pois', 'Sanaa napauttamalla', 'Aina']) + '<button type="button" class="k">Piilota ja katso</button>';
+  pan.innerHTML = row('a', 'Sivun ilme', ['Nykyinen', '', 'Uusi']) + row('d', 'Muu sivu, kun video soi', ['Ei himmene', 'Haalistuu']) + row('v', 'Oranssi viittomapallo ylhäällä', ['Pois', 'Näkyy']) + row('t', 'Päällekkäiset tekstit', ['Näkyvät', 'Pois']) + row('n', 'Edellinen ja Seuraava lopussa', ['Painikkeet', 'Kevyt rivi', 'Ei mitään']) + row('p', 'Kuva ja viittomakuva', ['Pois', 'Sanaa napauttamalla', 'Aina']) + '<button type="button" class="k">Piilota ja katso</button>';
   const tab = document.createElement('button'); tab.id = 'ktab'; tab.type = 'button'; tab.textContent = 'KOKEILU'; tab.setAttribute('aria-label', 'Avaa kokeilun valinnat'); tab.hidden = true;
   B.append(pan, tab);
-  const show = () => { R.classList.remove('ka1', 'ka2', 'kd1', 'kd2', 'kh1'); if (S.h !== '0') R.classList.add('kh1'); R.classList.toggle('kb1', S.b !== '0'); R.classList.toggle('kp0', S.p === '0'); R.classList.toggle('kt1', S.p === '1'); fold(); if (S.a !== '0') R.classList.add('ka' + S.a); if (S.d !== '0') R.classList.add('kd' + S.d);
-    pan.querySelectorAll('.r button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.a ?? '') === S.a || (b.dataset.d ?? '') === S.d || (b.dataset.h ?? '') === S.h || (b.dataset.b ?? '') === S.b || (b.dataset.p ?? '') === S.p))); dispatchEvent(new Event('resize')); };
+  const show = () => { R.classList.remove('ka1', 'ka2', 'kd1', 'kd2', 'kh1'); if (S.h !== '0') R.classList.add('kh1'); R.classList.toggle('kb1', S.b !== '0'); R.classList.toggle('kv0', S.v === '0'); R.classList.toggle('kt2', S.t === '1'); R.classList.toggle('kn1', S.n === '1'); R.classList.toggle('kn2', S.n === '2'); R.classList.toggle('kp0', S.p === '0'); R.classList.toggle('kt1', S.p === '1'); fold(); if (S.a !== '0') R.classList.add('ka' + S.a); if (S.d !== '0') R.classList.add('kd' + S.d);
+    pan.querySelectorAll('.r button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.a ?? '') === S.a || (b.dataset.d ?? '') === S.d || (b.dataset.h ?? '') === S.h || (b.dataset.v ?? '') === S.v || (b.dataset.t ?? '') === S.t || (b.dataset.n ?? '') === S.n || (b.dataset.p ?? '') === S.p))); dispatchEvent(new Event('resize')); };
   pan.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.className === 'k'){ pan.hidden = true; tab.hidden = false; return; }
-    if (b.dataset.a){ S.a = b.dataset.a; put(KA, S.a); } else if (b.dataset.b){ put('kokeilu2-kirja', b.dataset.b); again(); return; } else if (b.dataset.p){ try { b.dataset.p === '0' ? localStorage.setItem('vk-wshow', 'v') : localStorage.removeItem('vk-wshow'); } catch(e) {} const was = S.p; S.p = b.dataset.p; put('kokeilu2-kuvat', S.p); if (was === '0' || S.p === '0'){ again(); return; } } else if (b.dataset.h){ S.h = b.dataset.h; put('kokeilu2-otsikko', S.h); } else { S.d = b.dataset.d; put(KD, S.d); } show(); });
+    if (b.dataset.a){ S.a = b.dataset.a; put(KA, S.a); } else if (b.dataset.t){ S.t = b.dataset.t; put('kokeilu2-tekstit', S.t); } else if (b.dataset.n){ S.n = b.dataset.n; put('kokeilu2-nuolet', S.n); dry(); } else if (b.dataset.v){ S.v = b.dataset.v; put('kokeilu2-pallo', S.v); } else if (b.dataset.p){ try { b.dataset.p === '0' ? localStorage.setItem('vk-wshow', 'v') : localStorage.removeItem('vk-wshow'); } catch(e) {} const was = S.p; S.p = b.dataset.p; put('kokeilu2-kuvat', S.p); if (was === '0' || S.p === '0'){ again(); return; } } else if (b.dataset.h){ S.h = b.dataset.h; put('kokeilu2-otsikko', S.h); } else { S.d = b.dataset.d; put(KD, S.d); } show(); });
   tab.onclick = () => { pan.hidden = false; tab.hidden = true; };
   // dim = a clip has played 0.3 s; stays over loops, scrolling, taps and a change of word (new clips get 4 s to start), so the colours never bounce; only a pause ends it
   let since = 0, seen = 0, sc = 0, grid = null, fresh = 0;
