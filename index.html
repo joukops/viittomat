@@ -10699,7 +10699,7 @@ html.ka2 body.wordv.lefty #app .wl.side .word:has(>.jact){grid-template-columns:
 html.ka2 body.wordv #app .wl.oneword .word:has(>.jact){padding-inline:92px}
 html.ka2 body.wordv #app .word>.jact{flex-direction:row;align-items:center;justify-content:flex-end}
 html.ka2 body.wordv #app .word:has(>.jact) figure :is(img,.ph){height:74px!important;width:auto!important;max-width:100%!important;margin:auto}
-html.ka2 body.wordv #app h2.jvh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.ka2:not(.kh1) body.wordv #app h2.jvh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 html.ka2 body.wordv #app .videos>div:not(.ocfull){margin-inline:-14px!important;width:calc(100% + 28px)!important;justify-self:stretch!important;max-width:none!important;border-inline:0!important;border-radius:0!important}
 html.ka2 body.wordv #app .videos>div:not(.ocfull)>:is(video:not(.rotfs),.ytw,.ocrow){border-radius:0!important}
 }
@@ -10739,17 +10739,17 @@ body:has(.rotfs,.ocfull) :is(#kpan,#ktab){display:none}
 <script>/*vfocus trial*/(() => {
   const R = document.documentElement, B = document.body, KA = 'kokeilu2-ilme', KD = 'kokeilu2-soi';
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch(e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} };
-  const S = {a: get(KA, '2'), d: get(KD, '1')};
+  const S = {a: get(KA, '2'), d: get(KD, '1'), h: get('kokeilu2-otsikko', '0')};
   const pan = document.createElement('div'); pan.id = 'kpan'; pan.setAttribute('role', 'group'); pan.setAttribute('aria-label', 'Kokeilu');
   const row = (k, t, o) => `<p>${t}</p><div class="r">${o.map((x, i) => !x ? '' : `<button type="button" data-${k}="${i}">${x}</button>`).join('')}</div>`;
-  pan.innerHTML = row('a', 'Sivun ilme', ['Nykyinen', '', 'Uusi']) + row('d', 'Muu sivu, kun video soi', ['Ei himmene', 'Haalistuu']) + '<button type="button" class="k">Piilota ja katso</button>';
+  pan.innerHTML = row('a', 'Sivun ilme', ['Nykyinen', '', 'Uusi']) + row('d', 'Muu sivu, kun video soi', ['Ei himmene', 'Haalistuu']) + row('h', 'Pieni "Viittomat"-otsikko videon yllä', ['Pois', 'Näkyy']) + '<button type="button" class="k">Piilota ja katso</button>';
   const tab = document.createElement('button'); tab.id = 'ktab'; tab.type = 'button'; tab.textContent = 'KOKEILU'; tab.setAttribute('aria-label', 'Avaa kokeilun valinnat'); tab.hidden = true;
   B.append(pan, tab);
-  const show = () => { R.classList.remove('ka1', 'ka2', 'kd1', 'kd2'); if (S.a !== '0') R.classList.add('ka' + S.a); if (S.d !== '0') R.classList.add('kd' + S.d);
-    pan.querySelectorAll('.r button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.a ?? '') === S.a || (b.dataset.d ?? '') === S.d))); dispatchEvent(new Event('resize')); };
+  const show = () => { R.classList.remove('ka1', 'ka2', 'kd1', 'kd2', 'kh1'); if (S.h !== '0') R.classList.add('kh1'); if (S.a !== '0') R.classList.add('ka' + S.a); if (S.d !== '0') R.classList.add('kd' + S.d);
+    pan.querySelectorAll('.r button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.a ?? '') === S.a || (b.dataset.d ?? '') === S.d || (b.dataset.h ?? '') === S.h))); dispatchEvent(new Event('resize')); };
   pan.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.className === 'k'){ pan.hidden = true; tab.hidden = false; return; }
-    if (b.dataset.a){ S.a = b.dataset.a; put(KA, S.a); } else { S.d = b.dataset.d; put(KD, S.d); } show(); });
+    if (b.dataset.a){ S.a = b.dataset.a; put(KA, S.a); } else if (b.dataset.h){ S.h = b.dataset.h; put('kokeilu2-otsikko', S.h); } else { S.d = b.dataset.d; put(KD, S.d); } show(); });
   tab.onclick = () => { pan.hidden = false; tab.hidden = true; };
   // dim = a clip has played 0.3 s; stays over loops, scrolling, taps and a change of word (new clips get 4 s to start), so the colours never bounce; only a pause ends it
   let since = 0, seen = 0, sc = 0, grid = null, fresh = 0;
