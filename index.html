@@ -10713,9 +10713,9 @@ html:root body.wordv.vsoi :is(.cr,.xi,.vfr){opacity:.85}
 @media(prefers-reduced-motion:reduce){html:root body.wordv :is(.back,.jear,figure,.jvh,.cr,.xi,.vfr,nav.tabs button>*):is(*,#a#b){transition-duration:0s!important}}
 /* pin only, on the source's row: outline = can be pinned, filled = the user's own first video, a tap on it restores the order. The words stay as the button's name for screen readers. "Listan tekijän valinta" keeps its words */
 html:root body.wordv #app .videos>div:not(.ocfull)>.vfr:not(.vlist){position:absolute;z-index:2;right:2px;bottom:var(--pb,-1px);min-height:0;margin:0!important;padding:0!important;border:0;display:block}
-html:root body.wordv #app .videos>div:has(>.xi)>.vfr:not(.vlist){right:calc(37px + 63px*var(--fsc,1))}
+html:root body.wordv #app .videos>div:has(>.xi)>.vfr:not(.vlist){right:calc(47px + 63px*var(--fsc,1))}
 html:root body.wordv.lefty #app .videos>div:not(.ocfull)>.vfr:not(.vlist){right:auto;left:2px}
-html:root body.wordv.lefty #app .videos>div:has(>.xi)>.vfr:not(.vlist){left:calc(37px + 63px*var(--fsc,1))}
+html:root body.wordv.lefty #app .videos>div:has(>.xi)>.vfr:not(.vlist){left:calc(47px + 63px*var(--fsc,1))}
 html:root body.wordv #app .videos>div:has(>.xi[open])>.vfr:not(.vlist){display:none}
 html:root body.wordv #app .videos .vfr:not(.vlist)>.vfo{display:none}
 html:root body.wordv #app .videos .vfr:not(.vlist)>.vfb{display:flex;align-items:center;width:48px;min-height:46px;padding:0;margin:0!important;justify-content:center}
@@ -10725,7 +10725,8 @@ html:root body.wordv #app .videos .vfon:not(.vlist)>.vfb::before{content:'';widt
 /* every source row is equally high, with or without pin and Lisätietoa: the card's 10 px lower edge used to show only when .xi was missing */
 html:root body.wordv #app .videos>div:not(.ocfull)>.cr:not(:has(~.xi,~.sgrow,~.vlist)){margin-bottom:calc(-11px/var(--fsc,1))}
 html:root body.wordv.vsoi .vfon{opacity:1}
-html:root body.wordv #app .videos>div:has(>.xi):has(>.vfr)>.cr .crl{max-width:calc((100vw - 14px - 37px - 63px*var(--fsc,1) - 36px)/var(--fsc,1));white-space:normal}
+html:root body.wordv #app .videos>div:has(>.vfr:not(.vlist))>.cr .crl{max-width:calc((100vw - 14px - 52px)/var(--fsc,1));white-space:normal}
+html:root body.wordv #app .videos>div:has(>.xi):has(>.vfr)>.cr .crl{max-width:calc((100vw - 14px - 47px - 63px*var(--fsc,1) - 50px)/var(--fsc,1));white-space:normal}
 /* the bookmark is in the top corner, sharing to the end of the page ("Osaan jo" row); pictures off = the video starts right under the bar */
 @media(max-width:620px){
 html:root:root body.wordv #app>.wtop+.nav{gap:0!important}
@@ -10768,7 +10769,7 @@ html:root:root body.wordv #app .wnav2 .arrow span{overflow:hidden;text-overflow:
 (() => { const B = document.body, $ = (s, e = document) => e.querySelector(s); let since = 0, seen = 0, sc = 0, grid = null, fresh = 0, mt = 0;
   addEventListener('scroll', () => { sc = Date.now(); }, {capture: true, passive: true});
   const msg = document.createElement('div'); msg.id = 'vfmsg'; msg.setAttribute('role', 'status'); B.append(msg);
-  const playing = () => !!$('#app .videos>.ochost>.ocrow>.ocp.on') || [...document.querySelectorAll('#app iframe')].some(x => x._playing);
+  const playing = () => !!$('#app .videos>.ochost>.ocrow>.ocp.on') || [...document.querySelectorAll('#app iframe')].some(x => x._playing && (x._ok || x._at)) /*a clip that never loads (no network) doesn't count*/;
   setInterval(() => { const w = B.classList.contains('wordv'); if (!w && !since && !grid) return; const now = Date.now(), g = w ? $('#app .videos') : null;
     if (g !== grid){ grid = g; fresh = now; if (!g) msg.textContent = ''; }
     /*a source on two lines (large text only): the pin stays in the middle of the row*/
