@@ -10744,6 +10744,13 @@ html.kb1 body.wordv.lefty #app .knwr{flex-direction:row-reverse}
 html.kb1 body.wordv #app .kshare svg{width:20px;height:20px}
 html.kb1.kp0.ka2 body.wordv #app .wl{margin-top:0;padding-top:0}
 html.kd1 body.wordv.vsoi #app>.nav>.bm.inl{opacity:.68}html:root body.wordv #app>.nav>.bm.inl{transition:opacity .45s ease-in-out!important}
+/* kt1: pictures folded behind the word; a small arrow beside it; at the top of the page a tap on the word opens and closes them, further down it goes to the top as before */
+html.kt1:root body.wordv #app .jear.j-w:has(.kch){display:flex;align-items:center;gap:0}
+.kch{flex:none;width:18px;height:18px;margin-inline:3px -2px;color:var(--soft);transition:transform .25s}html.kto .kch{transform:rotate(180deg)}
+html.kt1 body.wordv #app .wl>.word{transition:height .28s ease,opacity .28s ease,margin .28s ease;overflow:hidden}
+html.kt1.ka2 body.wordv #app .wl:has(>.word){transition:margin .28s ease,padding .28s ease}html.kt1.ka2:not(.kto) body.wordv #app .wl:has(>.word){margin-top:-16px;padding-top:0}
+html.kt1:not(.kto) body.wordv #app .wl>.word{height:0!important;min-height:0!important;opacity:0;visibility:hidden;margin-block:0!important;padding-block:0!important}
+@media(prefers-reduced-motion:reduce){.kch,html.kt1 body.wordv #app .wl,html.kt1 body.wordv #app .wl>.word{transition:none!important}}
 #kmsg{position:fixed;z-index:88;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 82px);display:flex;align-items:center;gap:6px;padding:2px 6px 2px 16px;min-height:44px;padding-inline-end:16px;border-radius:14px;background:#1d2140;color:#fff;font:600 15px/1.3 Nunito,system-ui,sans-serif;box-shadow:0 6px 20px #0005;white-space:nowrap}
 #kmsg:empty{display:none}#kmsg button{min-height:44px;padding:0 12px;border:0;background:none;color:#a9c4ff;font:800 15px Nunito,system-ui,sans-serif}
 .vktip{display:none!important}
@@ -10761,26 +10768,31 @@ body:has(.rotfs,.ocfull) :is(#kpan,#ktab){display:none}
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch(e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} };
   const S = {a: get(KA, '2'), d: get(KD, '1'), h: get('kokeilu2-otsikko', '0'), b: get('kokeilu2-kirja', '1')};
   const pan = document.createElement('div'); pan.id = 'kpan'; pan.setAttribute('role', 'group'); pan.setAttribute('aria-label', 'Kokeilu');
-  const ws = () => { try { const x = localStorage.getItem('vk-wshow'); return x === null || /[ps]/.test(x) ? '1' : '0'; } catch(e) { return '1'; } }; S.p = ws();
+  const ws = () => { try { const x = localStorage.getItem('vk-wshow'); return x === null || /[ps]/.test(x) ? '1' : '0'; } catch(e) { return '1'; } }; S.p = ws() === '0' ? '0' : get('kokeilu2-kuvat', '1');
   // these two need the page drawn again: same word, panel open
   const again = () => { const x = document.querySelector('#app [data-wshare]'); location.href = '?sana=' + encodeURIComponent(x ? x.dataset.wshare : 'alkaa'); };
   // long compounds may break in two lines at their joint (22 words would be under 16 px beside the bookmark)
   const SHY = 'koulunkäynnin|ohjaaja kahdeksan|kymmentä erityisluokan|opettaja ravitsemus|terapeutti suomen|ruotsalainen yhdeksän|kymmentä syntymäpäivä|juhlat korvakuume|mittari ilmalämpö|pumppu Nuuska|muikkunen laboratorio|hoitaja perhepäivä|hoitaja porkkana|laatikko makaroni|laatikko sosiaali|työntekijä yksityis|kohtainen Saapasjalka|kissa kodinhoito|huone kuurojen|yhdistys lapsuuden|ystävä runeberg|intorttu terveyden|hoitaja vaalean|punainen pankki|tunnukset paralympia|laiset mielen|kiintoinen epä|säännöllinen'.split(' ');
+  const open = () => { const x = get('kokeilu2-auki', ''); return x ? x === '1' : get('vk-pics', '') === 'k'; };
+  const fold = () => { R.classList.toggle('kto', open()); const j = document.querySelector('#app>.nav .j-w'), has = S.p === '1' && !!document.querySelector('#app .wl>.word'); if (!j) return; let c = j.querySelector('.kch');
+    if (has && !c){ j.insertAdjacentHTML('beforeend', '<svg class="kch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'); dispatchEvent(new Event('resize')); } else if (!has && c){ c.remove(); dispatchEvent(new Event('resize')); }
+    if (has) j.setAttribute('aria-expanded', String(open())); else j.removeAttribute('aria-expanded'); };
+  document.addEventListener('click', e => { const j = e.target.closest && e.target.closest('#app>.nav .j-w'); if (!j || S.p !== '1' || !j.querySelector('.kch') || document.getElementById('scroller').scrollTop > 8) return; e.preventDefault(); e.stopPropagation(); put('kokeilu2-auki', open() ? '0' : '1'); fold(); }, true);
   const SM = new Map(SHY.map(x => [x.replace('|', ''), x.replace('|', '\u00AD')]));
-  const lift = () => { if (S.b === '0' || !B.classList.contains('wordv')) return; const nav = document.querySelector('#app>.wtop+.nav'); if (!nav) return;
+  const lift = () => { if (B.classList.contains('wordv')) fold(); if (S.b === '0' || !B.classList.contains('wordv')) return; const nav = document.querySelector('#app>.wtop+.nav'); if (!nav) return;
     const bm = document.querySelector('#app .jact .bm.inl'); if (bm){ nav.querySelectorAll(':scope>.bm').forEach(x => x.remove()); nav.append(bm); }
     const g = nav.querySelector('.j-w .big'), t = g && SM.get(g.textContent.trim()); if (t) g.textContent = t;
-    const sh = document.querySelector('#app .jact .wshare'); let k = document.querySelector('#app .knwr'); const q = document.querySelector('#app>.wnav2'); if (!k && sh && q){ k = document.createElement('div'); k.className = 'knwr'; q.before(k); } if (k && sh && !k.querySelector('.kshare')){ const n = document.createElement('button'); n.type = 'button'; n.className = 'kshare'; n.dataset.wshare = sh.dataset.wshare; n.setAttribute('aria-label', sh.getAttribute('aria-label')); n.innerHTML = sh.innerHTML + '<span>Jaa</span>'; k.append(n); } };
+    const sh = document.querySelector('#app .jact .wshare'); let k = document.querySelector('#app .knwr'); const q = document.querySelector('#app>.wnav2'); if (!k && sh && q){ k = document.createElement('div'); k.className = 'knwr'; q.before(k); } if (k && sh && !k.querySelector('.kshare')){ const n = document.createElement('button'); n.type = 'button'; n.className = 'kshare wshare'; n.dataset.wshare = sh.dataset.wshare; n.setAttribute('aria-label', sh.getAttribute('aria-label')); n.innerHTML = sh.innerHTML + '<span>Jaa</span>'; k.append(n); } };
   new MutationObserver(lift).observe(document.getElementById('app'), {childList: true, subtree: true}); lift();
   const row = (k, t, o) => `<p>${t}</p><div class="r">${o.map((x, i) => !x ? '' : `<button type="button" data-${k}="${i}">${x}</button>`).join('')}</div>`;
-  pan.innerHTML = row('a', 'Sivun ilme', ['Nykyinen', '', 'Uusi']) + row('d', 'Muu sivu, kun video soi', ['Ei himmene', 'Haalistuu']) + row('h', 'Pieni "Viittomat"-otsikko videon yllä', ['Pois', 'Näkyy']) + row('b', 'Kirjanmerkki ja jako', ['Kuvien vieressä', 'Kulmassa, jako lopussa']) + row('p', 'Kuva ja viittomakuva', ['Pois', 'Näkyvät']) + '<button type="button" class="k">Piilota ja katso</button>';
+  pan.innerHTML = row('a', 'Sivun ilme', ['Nykyinen', '', 'Uusi']) + row('d', 'Muu sivu, kun video soi', ['Ei himmene', 'Haalistuu']) + row('h', 'Pieni "Viittomat"-otsikko videon yllä', ['Pois', 'Näkyy']) + row('b', 'Kirjanmerkki ja jako', ['Kuvien vieressä', 'Kulmassa, jako lopussa']) + row('p', 'Kuva ja viittomakuva', ['Pois', 'Sanaa napauttamalla', 'Aina']) + '<button type="button" class="k">Piilota ja katso</button>';
   const tab = document.createElement('button'); tab.id = 'ktab'; tab.type = 'button'; tab.textContent = 'KOKEILU'; tab.setAttribute('aria-label', 'Avaa kokeilun valinnat'); tab.hidden = true;
   B.append(pan, tab);
-  const show = () => { R.classList.remove('ka1', 'ka2', 'kd1', 'kd2', 'kh1'); if (S.h !== '0') R.classList.add('kh1'); R.classList.toggle('kb1', S.b !== '0'); R.classList.toggle('kp0', S.p === '0'); if (S.a !== '0') R.classList.add('ka' + S.a); if (S.d !== '0') R.classList.add('kd' + S.d);
+  const show = () => { R.classList.remove('ka1', 'ka2', 'kd1', 'kd2', 'kh1'); if (S.h !== '0') R.classList.add('kh1'); R.classList.toggle('kb1', S.b !== '0'); R.classList.toggle('kp0', S.p === '0'); R.classList.toggle('kt1', S.p === '1'); fold(); if (S.a !== '0') R.classList.add('ka' + S.a); if (S.d !== '0') R.classList.add('kd' + S.d);
     pan.querySelectorAll('.r button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.a ?? '') === S.a || (b.dataset.d ?? '') === S.d || (b.dataset.h ?? '') === S.h || (b.dataset.b ?? '') === S.b || (b.dataset.p ?? '') === S.p))); dispatchEvent(new Event('resize')); };
   pan.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.className === 'k'){ pan.hidden = true; tab.hidden = false; return; }
-    if (b.dataset.a){ S.a = b.dataset.a; put(KA, S.a); } else if (b.dataset.b){ put('kokeilu2-kirja', b.dataset.b); again(); return; } else if (b.dataset.p){ try { b.dataset.p === '0' ? localStorage.setItem('vk-wshow', 'v') : localStorage.removeItem('vk-wshow'); } catch(e) {} again(); return; } else if (b.dataset.h){ S.h = b.dataset.h; put('kokeilu2-otsikko', S.h); } else { S.d = b.dataset.d; put(KD, S.d); } show(); });
+    if (b.dataset.a){ S.a = b.dataset.a; put(KA, S.a); } else if (b.dataset.b){ put('kokeilu2-kirja', b.dataset.b); again(); return; } else if (b.dataset.p){ try { b.dataset.p === '0' ? localStorage.setItem('vk-wshow', 'v') : localStorage.removeItem('vk-wshow'); } catch(e) {} const was = S.p; S.p = b.dataset.p; put('kokeilu2-kuvat', S.p); if (was === '0' || S.p === '0'){ again(); return; } } else if (b.dataset.h){ S.h = b.dataset.h; put('kokeilu2-otsikko', S.h); } else { S.d = b.dataset.d; put(KD, S.d); } show(); });
   tab.onclick = () => { pan.hidden = false; tab.hidden = true; };
   // dim = a clip has played 0.3 s; stays over loops, scrolling, taps and a change of word (new clips get 4 s to start), so the colours never bounce; only a pause ends it
   let since = 0, seen = 0, sc = 0, grid = null, fresh = 0;
